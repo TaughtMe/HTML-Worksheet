@@ -178,7 +178,16 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   minus.setAttribute('aria-label', 'Verkleinern'); plus.setAttribute('aria-label', 'Vergrößern');
   fit.setAttribute('aria-label', 'Ganze Seite einpassen');
   const zoom = el('div', 'zoom-tools'); zoom.append(minus, fit, plus);
-  editorActions.append(close, runnerLabel, zoom, saveNow, workingCopy, pdf, more);
+  const pager = el('div', 'page-turner'), pageLabel = el('span', 'reader-position');
+  const previous = el('button', '', '‹'), next = el('button', '', '›');
+  previous.setAttribute('aria-label', 'Vorherige Seite');
+  next.setAttribute('aria-label', 'Nächste Seite');
+  pageLabel.setAttribute('aria-live', 'polite');
+  const pageMode = el('button', 'secondary');
+  pageMode.addEventListener('click', () => toggleDrawer(false));
+  pager.hidden = pageMode.hidden = true;
+  pager.append(previous, pageLabel, next);
+  editorActions.append(close, runnerLabel, pager, zoom, saveNow, workingCopy, pdf, more);
   function toggleDrawer(show: boolean) {
     drawer.hidden = !show; more.setAttribute('aria-expanded', String(show));
     if (show) drawerClose.focus();
@@ -192,10 +201,10 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   }
   const runnerMount = el('div', 'runner-mount');
   viewport.append(runnerMount);
-  const sizing = sheetViewport(viewport, runnerMount, fit, minus, plus);
+  const sizing = sheetViewport(viewport, runnerMount, fit, minus, plus, pager, previous, pageLabel, next, pageMode);
   const width = button('An Breite anpassen', 'move', () => { sizing.width(); toggleDrawer(false); });
   const whole = button('Ganze Seite', 'sheet', () => { fit.click(); toggleDrawer(false); });
-  const extra = el('div', 'extra-actions'); extra.append(whole, width, sharePdf);
+  const extra = el('div', 'extra-actions'); extra.append(whole, width, pageMode, sharePdf);
   runnerWrap.append(editorActions, viewport);
   const release = el('footer', 'release');
   const version = el('details', 'display-version');

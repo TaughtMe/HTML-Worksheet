@@ -140,3 +140,19 @@ button[aria-label="PDF herunterladen"] .sheet-symbol{font-size:13px;font-weight:
 @media(max-width:850px){.sheet-caption,.reading .status-line:after{display:none}.runner-wrap>.toolbar{gap:2px;padding:3px 5px}.reading .status-line{padding:0 4px}}
 @media(max-width:540px){.runner-wrap .runner-label{display:none}.runner-wrap>.toolbar{justify-content:space-between}.runner-wrap>.toolbar>button,.zoom-tools .zoom-button{padding:2px;min-width:34px}.zoom-tools .zoom-fit{min-width:47px;font-size:12px}.reading .status-line{padding:0;gap:0}.reading .status-line:before{width:6px;height:6px}}
 @media(max-width:359px){.runner-wrap>.toolbar{gap:0;padding-inline:2px}.runner-wrap>.toolbar>button,.zoom-tools .zoom-button{min-width:31px}}
+
+.page-turner{display:flex;align-items:center;justify-content:center;flex:none;background:#eef3ed;border-radius:10px;color:var(--accent-dark)}
+.page-turner button{font:500 26px/1 system-ui;color:inherit;background:transparent;border:0;min-width:42px;min-height:40px;padding:0}
+.page-turner button:disabled{opacity:.3}
+.page-turner button:enabled:hover{background:#dce7dc}
+.reader-position{font:600 13px system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:48px;text-align:center}
+@media(max-width:1050px){.toolbar:has(.page-turner:not([hidden])) .sheet-caption{display:none}}
+@media(max-width:550px){
+.runner-wrap>.toolbar:has(.page-turner:not([hidden])){flex-wrap:wrap}
+.page-turner{order:10;width:100%;background:transparent}
+.page-turner button{min-height:34px;min-width:56px}
+.runner-wrap:has(.page-turner:not([hidden]))~.sheet-drawer{top:84px;max-height:calc(100% - 92px)}
+}
+.page-turner[hidden],.extra-actions>button[hidden]{display:none}
+html:has(.reading .page-turner:not([hidden])){overscroll-behavior-x:none}
+.runner-wrap>.toolbar:has(.page-turner:not([hidden]))>button{flex:0 0 auto}

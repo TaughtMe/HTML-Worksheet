@@ -2,6 +2,14 @@ Stand: 12. Dezember 2026 (Europe/Berlin)
 
 # Entwicklungsstand
 
+## V.0.1.4 – Blättern in mehrseitigen HTML-Dateien
+
+Auftrag `2c7c9a77cd784a64aa28439a8ab8160d`, Implementierung `7e952c3`, Prüfstand `88fc47b`. [Bedienung und Seitenmarker](../apps/worksheet/README.md#mehrseitige-html-blätter), [Projektbefehle](../Megamind-Vault/checks.json), [Prüfprotokolle](../Megamind-Vault/Pruefungen/). Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0.
+
+- Alle 18 Befehle bestanden. Nach der letzten Korrektur wurden die zuvor gestarteten Prüfungen 1 bis 11 wiederholt. Sol-Planreview und separater Code-Review führten zu Korrekturen am ersten Seitenrand, an der ausgeblendeten Navigation und an der Bestätigung schneller Richtungswechsel. Abschließendes Delta ohne kritische Blocker.
+- `npm run test:app:viewport` prüft Einzelseiten, Zoom, Wechsel per Schaltfläche, Wischrichtung und ausgeschlossene Eingabebereiche, Scrollmodus sowie Antworten nach Wiederöffnen. In Chromium zusätzlich simulierte Browser-Touchbewegungen vor und zurück, in WebKit synthetische Touch-Ereignisse. Beim ergänzenden Test mit `data-worksheet-page` blieb die Werkzeugleiste zwischen 320 und 1280 Pixeln ohne horizontalen Überlauf. Bei 1024 Pixeln Breite betrug ihre Höhe 49 Pixel. Der mit `pdftotext` geprüfte Bericht enthielt die Texte beider Seiten, die zweite blieb geöffnet.
+- Die Erkennung erfolgt beim Öffnen innerhalb einer HTML-Datei. Keine automatische Trennung unmarkierter Inhalte oder Navigation zwischen separaten Dateien. Keine Prüfung auf realem iPad oder Android-Gerät. Weiterhin keine unabhängige menschliche Sicherheitsabnahme.
+
 ## V.0.1.3 – Blattansicht und Zoom
 
 Auftrag `bb023b7614c643729971bc8d5245cd44`, Implementierung `d7ddeb7`, Prüfstand `fcee14e`, lokaler Build `20261212.162527.251`. Alle 18 Projektprüfungen bestanden. Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0. [Projektbefehle](../Megamind-Vault/checks.json), [Prüfprotokolle](../Megamind-Vault/Pruefungen/) und [Bedienung](../apps/worksheet/README.md#blattansicht).

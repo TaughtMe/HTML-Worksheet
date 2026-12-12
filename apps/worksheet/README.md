@@ -18,6 +18,21 @@ Beim Öffnen bleibt oben eine schmale Leiste. „Zurück“ führt wieder zur He
 - Unter „Weitere Aktionen“ lässt sich „An Breite anpassen“ wählen. Hier liegen auch die Sicherungsfunktionen.
 - Bei sehr langen oder breiten Dokumenten begrenzen 12,5 bis 300 Prozent und 4096 CSS-Pixel pro Frameachse den Zoom. Individuelle HTML-Layouts mit eigenen Scrollbereichen können weiterhin Scrollen erfordern.
 
+### Mehrseitige HTML-Blätter
+
+Die App erkennt beim Öffnen 2 bis 200 sichtbare Seitenelemente mit demselben direkten Elternelement. Am zuverlässigsten ist diese Struktur im interaktiven HTML-Blatt.
+
+```html
+<main>
+  <section data-worksheet-page><h2>Entdecken</h2><input name="idee"></section>
+  <section data-worksheet-page><h2>Üben</h2><input name="ergebnis"></section>
+</main>
+```
+
+Auch die Klassen `.page`, `.a4`, `.sheet`, `.worksheet-page` und `.print-page` werden erkannt. Verschachtelte Marker ergeben keine zusätzlichen Seiten. Bei unmarkiertem Fließtext, versteckten Registern oder bloßen Druckumbrüchen ist keine automatische Aufteilung vorgesehen. Elemente außerhalb der Seiten bleiben sichtbar. Die Seitengrenzen gelten innerhalb einer Datei.
+
+Auf freier Fläche nach links zur nächsten Seite wischen, nach rechts zurück. Als Alternative dienen die Pfeile neben der Seitenzahl. Eigene Gestenbereiche mit `data-no-swipe` markieren. Unter „Weitere Aktionen“ schaltet „Fortlaufend scrollen“ auf die Gesamtansicht, „Einzelseiten anzeigen“ zurück zur zuletzt gewählten Seite. Beim erneuten Öffnen startet das Blatt auf Seite 1. Der PDF-Textbericht erfasst im Rahmen der bestehenden Größenlimits auch die vom Leser ausgeblendeten Seiten.
+
 ## Hefte und Kapitel
 
 - **Alle Arbeitshefte** zeigt alle vorhandenen Hefte, auch die aus Ordnern. Die App hat keinen separaten Archivstatus für Hefte. Ein Ordner zeigt seine direkt zugeordneten Hefte. Auf schmalen Bildschirmen stehen Ordner und Navigation oben.

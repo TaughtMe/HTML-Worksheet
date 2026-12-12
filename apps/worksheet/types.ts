@@ -59,7 +59,7 @@ export interface MountedUi {
   render(view: AppView): void;
   /** Stable node: render must never replace, detach or clear this element. */
   runnerMount: HTMLElement;
-  measure(frame: HTMLIFrameElement, width: number, height: number, single: boolean): void;
+  measure(frame: HTMLIFrameElement, width: number, height: number, single: boolean, index: number, count: number, show: (index: number) => void): void;
   dispose(): void;
 }
 

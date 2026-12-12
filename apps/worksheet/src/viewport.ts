@@ -1,8 +1,10 @@
 // The parent sizes only its own sandbox frame. The child supplies bounded numbers.
-export function sheetViewport(viewport: HTMLElement, mount: HTMLElement, fit: HTMLButtonElement, minus: HTMLButtonElement, plus: HTMLButtonElement) {
+export function sheetViewport(viewport: HTMLElement, mount: HTMLElement, fit: HTMLButtonElement, minus: HTMLButtonElement, plus: HTMLButtonElement,
+  pager: HTMLElement, back: HTMLButtonElement, label: HTMLElement, next: HTMLButtonElement, toggle: HTMLButtonElement) {
   let frame: HTMLIFrameElement | null = null;
   let contentHeight = 0, contentWidth = 0, previousWidth = 0, single = false;
   let scale = 1, mode: 'auto' | 'fit' | 'width' | 'manual' = 'auto';
+  let current = 0, remembered = 1, waiting = false;
   const limit = 4096;
   function layout() {
     const w = viewport.clientWidth, h = viewport.clientHeight;
@@ -46,12 +48,33 @@ export function sheetViewport(viewport: HTMLElement, mount: HTMLElement, fit: HT
   const frames = new MutationObserver(() => {
     frame = mount.querySelector('iframe');
     contentHeight = contentWidth = previousWidth = 0; mode = 'auto';
+    current = 0; remembered = 1; waiting = false;
+    pager.hidden = toggle.hidden = true;
     viewport.scrollLeft = 0; layout();
   });
   frames.observe(mount, { childList: true });
   return {
-    measure(target: HTMLIFrameElement, width: number, height: number, isSingle: boolean) {
+    measure(target: HTMLIFrameElement, width: number, height: number, isSingle: boolean, index: number, count: number, show: (index: number) => void) {
       if (frame !== target || !mount.contains(target)) return;
+      function turn(to: number) {
+        if (waiting || target !== frame) return;
+        waiting = true;
+        show(to);
+      }
+      waiting = false;
+      pager.hidden = !index;
+      toggle.hidden = !count;
+      toggle.textContent = index ? 'Fortlaufend scrollen' : 'Einzelseiten anzeigen';
+      toggle.onclick = () => turn(index ? 0 : remembered);
+      label.textContent = index ? index + ' / ' + count : '';
+      back.disabled = index <= 1; next.disabled = index >= count;
+      back.onclick = () => turn(index - 1);
+      next.onclick = () => turn(index + 1);
+      if (current !== index) {
+        if (index) remembered = index;
+        current = index;
+        mode = 'auto'; viewport.scrollLeft = 0;
+      }
       contentHeight = height; contentWidth = width; single = isSingle;
       layout();
     },

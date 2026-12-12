@@ -23,7 +23,7 @@ function clearResetFields(before: string | undefined, after: string | null, fiel
   }
 }
 
-export function interactiveAdapter(initialStorage: [string, string][], changed: () => void, readOnly: boolean) {
+export function interactiveAdapter(initialStorage: [string, string][], changed: () => void, readOnly: boolean, reportText = () => document.body.innerText) {
   const persistent = new Map(initialStorage);
   const controlValues = new Map<string, string | boolean | string[]>();
   let restoredState: State;
@@ -173,7 +173,7 @@ export function interactiveAdapter(initialStorage: [string, string][], changed: 
       syncExtras(false);
       const snapshot = { storage: [...persistent], controls: [...controlValues], report: '' };
       packInteractive(snapshot);
-      const visible = document.body.innerText;
+      const visible = reportText();
       let report = visible.slice(0, 16000);
       const omitted = '\n[Ansicht gekürzt. Vollständigen Zustand als Sicherung exportieren.]';
       // The optional report must never make an otherwise valid answer snapshot unsaveable.

@@ -1,10 +1,10 @@
 {
   "script": "test:app:pages-update",
   "command": "node apps/worksheet/test/pages-update.mjs",
-  "start": "2026-12-12T16:29:26.979Z",
-  "end": "2026-12-12T16:29:33.104Z",
+  "start": "2026-12-12T16:52:09.500Z",
+  "end": "2026-12-12T16:52:15.439Z",
   "node": "v24.23.0",
   "exitCode": 0,
-  "stdout": "PASS Pages UI, update with open worksheet, offline reload and saved answer 20261212.162927.719 20261212.162929.272\n",
+  "stdout": "PASS Pages UI, update with open worksheet, offline reload and saved answer 20261212.165210.208 20261212.165211.627\n",
   "stderr": ""
 }

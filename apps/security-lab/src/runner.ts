@@ -3,6 +3,8 @@ import type { Field, State } from './contract.ts';
 import type { StrictConfig } from './strict-import.ts';
 import { interactiveAdapter } from '../../worksheet/src/interactive-adapter.ts';
 declare const __LAB_CONFIG__: { origin: string; measure?: boolean; manifest: Field[]; durability?: 'memory' | 'committed'; readOnly?: boolean; mode?: 'strict-v1' | 'interactive-v1'; action?: StrictConfig['action']; initialStorage?: [string, string][] };
+import { worksheetPages } from '../../worksheet/src/pages.ts';
+let pages: ReturnType<typeof worksheetPages>;
 const config = __LAB_CONFIG__;
 const durability = config.durability === 'committed' ? 'committed' : 'memory';
 let port: MessagePort | null = null, sid = '', incoming = 0, outgoing = 0;
@@ -15,7 +17,7 @@ const inputBudget = new Budget(), outputBudget = new Budget();
 let strictButton: HTMLButtonElement | null = null, strictTarget: HTMLInputElement | null = null;
 let editingLocked = false;
 let focusBeforeLock: { element: HTMLElement; start: number | null; end: number | null } | null = null;
-const interactive = config.mode === 'interactive-v1' ? interactiveAdapter(config.initialStorage!, changed, !!config.readOnly) : null;
+const interactive = config.mode === 'interactive-v1' ? interactiveAdapter(config.initialStorage!, changed, !!config.readOnly, () => pages?.report() ?? document.body.innerText) : null;
 const adapterId = interactive ? 'interactive-storage' : 'standard-fields';
 function lockEditing(lock: boolean) {
   if (durability !== 'committed') return;
@@ -59,8 +61,9 @@ function measureSheet() {
       || (lastFrameHeight === innerHeight && raw === lastRaw))) height = lastHeight;
     const overflow = root.scrollWidth > innerWidth;
     const width = retryWidth && !overflow ? 1 : bound(Math.max(innerWidth, root.scrollWidth));
-    const single = document.querySelectorAll('[data-worksheet-page], .page, .a4, .sheet').length === 1;
-    const key = [innerWidth, width, height, single].join('/');
+    const index = pages?.index ?? 0, count = pages?.count ?? 0;
+    const single = index > 0 || document.querySelectorAll('[data-worksheet-page], .page, .a4, .sheet').length === 1;
+    const key = [innerWidth, width, height, single, index, count].join('/');
     lastFrameHeight = innerHeight;
     lastHeight = height;
     lastRaw = raw;
@@ -71,15 +74,25 @@ function measureSheet() {
     expanded = overflow || (expanded && !retryWidth);
     retryWidth = false;
     previous = key;
-    try { send('SHEET_SIZE', { width, height, single }); } catch { stop(); }
+    try { send('SHEET_SIZE', { width, height, single, index, count }); } catch { stop(); }
   }
   function schedule() {
     if (timer === undefined && phase === 'active') timer = setTimeout(measure, Math.max(0, 500 - (performance.now() - last)));
   }
+  if (interactive) pages = worksheetPages(() => {
+    // A quick swipe back can coalesce with a button command. Acknowledge even
+    // when the final index and dimensions equal the previous report.
+    previous = '';
+    lastFrameHeight = 0;
+    retryWidth = expanded;
+    clearTimeout(timer);
+    timer = setTimeout(measure, Math.max(0, 180 - (performance.now() - last)));
+  });
   const observer = new ResizeObserver(schedule);
   observer.observe(document.body);
   // Reprobe at the available width after removing a previously overflowing element.
   const removals = new MutationObserver(records => {
+    if (pages && !pages.intact()) { pages.dispose(); pages = undefined; schedule(); }
     if (expanded && records.some(record => record.type === 'attributes' || Array.from(record.removedNodes).some(node => node.nodeType === 1))) {
       retryWidth = true;
       schedule();
@@ -90,7 +103,7 @@ function measureSheet() {
   stopMeasuring = () => { observer.disconnect(); removals.disconnect(); clearTimeout(timer); window.removeEventListener('resize', schedule); };
   schedule();
 }
-function stop() { phase = 'closed'; stopMeasuring?.(); clearTimeout(quiet); clearTimeout(maxWait); interactive?.dispose(); strictButton?.removeEventListener('click', strictClick); port?.close(); }
+function stop() { phase = 'closed'; stopMeasuring?.(); pages?.dispose(); clearTimeout(quiet); clearTimeout(maxWait); interactive?.dispose(); strictButton?.removeEventListener('click', strictClick); port?.close(); }
 function send(type: string, payload: unknown) {
   if (!port || phase === 'closed') return;
   const data = JSON.stringify({ v: 1, sessionId: sid, seq: ++outgoing, type, payload });
@@ -211,6 +224,12 @@ function onPort(event: MessageEvent) {
       restore(validateState(p.state, config.manifest)); rev = p.revision; phase = 'active'; send('RESTORED', { requestId: 1, revision: rev });
       measureSheet();
       if (interactive) changed();
+      return;
+    }
+    if (x.type === 'SHOW_PAGE' && phase === 'active' && config.measure && exact(p, ['index'])
+      && Number.isSafeInteger(p.index) && p.index >= 0 && p.index <= 200) {
+      // A dynamic worksheet can remove its page group while a command is in flight.
+      if (pages && p.index <= pages.count) pages.show(p.index);
       return;
     }
     if (x.type === 'STATE_ACCEPTED' && phase === 'active' && pending && exact(p, ['changeId', 'revision', 'durability']) && p.changeId === pending && revision(p.revision) && p.revision >= rev && p.revision <= rev + 1 && p.durability === durability) {

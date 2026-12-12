@@ -11,6 +11,10 @@ Didaktik und Bedienung
 • Gestalte es für iPad und Tastatur, im Hoch- und Querformat ohne horizontales Scrollen. Verwende gut lesbare Kontraste, beschriftete Felder, große Schaltflächen (mindestens 44 px) und eine Tipp-Alternative zu jeder Ziehbewegung. Nutze Farbe nie als einziges Signal.
 • Prüfe Lösungen, Einheiten, Dezimalkomma, Rundungen und leere Eingaben. Bewerte freie Antworten nur mit nachvollziehbaren Kriterien.
 
+Seitenaufbau
+• Gliedere längere Blätter in einzelne Seiten. Verwende pro Seite ein direkt benachbartes <section data-worksheet-page> im selben main. Jede Seite soll als Ganzes gut lesbar sein. Halte Aufgaben, Eingaben und zugehörige Rückmeldung zusammen.
+• Lass alle Seiten im HTML sichtbar. Die App übernimmt das Blättern. Verwende eindeutige Feldnamen über alle Seiten hinweg und data-no-swipe auf eigenen Wisch- oder Zeichenflächen.
+
 Technische Regeln
 • Liefere genau eine vollständige UTF-8-Datei mit der Endung .html, maximal 2 MiB. Nutze <!doctype html>, lang="de", Zeichensatz, Viewport, Titel, CSS in <style> und klassisches JavaScript in <script> am Ende des body. Keine weiteren Dateien. Wenn kein Download möglich ist, gib den vollständigen Quelltext in einem einzigen HTML-Codeblock aus.
 • Alles muss offline funktionieren. Nutze Systemschriften, direkt eingebettetes SVG, Canvas, MathML oder kleine Bilder als <img src="data:image/png;base64,…"> (auch JPEG, GIF, WebP). Keine externen URLs, Bibliotheken, link-Tags, CSS-url(), @import, Module, API-Aufrufe, Frames, Plugins, Worker, eval, eigenen Nonces oder meta http-equiv.

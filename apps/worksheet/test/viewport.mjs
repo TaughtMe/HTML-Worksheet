@@ -57,18 +57,97 @@ try {
       await body.evaluate(() => document.querySelector('.page').remove());
       await percent(100);
       await page.setViewportSize({ width: 1024, height: 768 });
-      await open('Lang', '<div class="page" style="height:1123px">1</div><div class="page" style="height:1123px">2</div>');
-      await page.waitForTimeout(1100);
+      await open('Lang', '<style>body{margin:0}.page{height:1123px}</style><div class="page">Erste<input id="first"></div><div class="page">Zweite<input id="second"></div>');
+      const label = page.locator('.reader-position');
+      const at = async n => {
+        await page.waitForFunction(value => document.querySelector('.reader-position')?.textContent === value, n + ' / 2');
+        await percent(64);
+        await fits();
+      };
+      const inside = page.frameLocator('iframe');
+      await at(1);
+      assert(await inside.locator('#second').isHidden());
+      assert(await page.getByRole('button', { name: 'Vorherige Seite' }).isDisabled());
+      await inside.locator('#first').fill('Antwort A');
+      await click('Nächste Seite');
+      await at(2);
+      assert(await inside.locator('#first').isHidden());
+      assert(await page.getByRole('button', { name: 'Nächste Seite' }).isDisabled());
+      await inside.locator('#second').fill('Antwort B');
+      await click('Vorherige Seite');
+      await at(1);
+      assert.equal(await inside.locator('#first').inputValue(), 'Antwort A');
+      async function swipe(selector, from, to, dy = 0) {
+        await inside.locator(selector).evaluate((target, [x, end, delta]) => {
+          for (const type of ['touchstart','touchend']) {
+            const event = new Event(type, { bubbles: true });
+            const finger = { clientX: type === 'touchstart' ? x : end, clientY: type === 'touchstart' ? 100 : 100 + delta, identifier: 1 };
+            Object.assign(event, { touches: type === 'touchstart' ? [finger] : [], changedTouches: [finger] });
+            target.dispatchEvent(event);
+          }
+        }, [from, to, dy]);
+      }
+      if (engine === chromium) {
+        const input = await page.context().newCDPSession(page);
+        for (const [start, step, expected] of [[700, -50, 2], [350, 50, 1]]) {
+          for (let i = 0; i <= 8; i++) {
+            await input.send('Input.dispatchTouchEvent', {
+              type: i === 0 ? 'touchStart' : i === 8 ? 'touchEnd' : 'touchMove',
+              touchPoints: i === 8 ? [] : [{ x: start + step * i, y: 320 }]
+            });
+            await page.waitForTimeout(35);
+          }
+          await at(expected);
+        }
+        await input.detach();
+      }
+      await swipe('.page:first-child', 100, 500);
+      // A rapid reversal can leave the same index and size as before.
+      await click('Nächste Seite');
+      await inside.locator('#second').waitFor();
+      await swipe('.page:last-of-type', 100, 500);
+      await page.waitForTimeout(650);
+      await at(1);
+      await click('Nächste Seite');
+      await at(2);
+      await click('Vorherige Seite');
+      await at(1);
+      await swipe('#first', 500, 100);
+      await swipe('.page:first-child', 500, 100, 350);
+      assert(await inside.locator('#second').isHidden());
+      await swipe('.page:first-child', 500, 100);
+      await at(2);
+      assert.equal(await inside.locator('#second').inputValue(), 'Antwort B');
+      await swipe('.page:last-of-type', 100, 500);
+      await at(1);
+      await click('Weitere Aktionen');
+      await click('Fortlaufend scrollen');
+      await label.waitFor({ state: 'hidden' });
       await percent(100);
       await click('Ganze Seite einpassen');
       await percent(32);
       await click('Weitere Aktionen');
-      await click('An Breite anpassen');
+      await click('Einzelseiten anzeigen');
+      await at(1);
+      await click('Blatt schließen');
+      await frame.waitFor({ state: 'detached' });
+      await page.locator('article.card').filter({ hasText: 'Lang' }).getByRole('button', { name: 'Öffnen', exact: true }).click();
+      await at(1);
+      assert.equal(await inside.locator('#first').inputValue(), 'Antwort A');
+      await click('Nächste Seite');
+      await at(2);
+      assert.equal(await inside.locator('#second').inputValue(), 'Antwort B');
+      await page.setViewportSize({ width: 390, height: 844 });
+      assert(await page.locator('.runner-wrap>.toolbar').evaluate(el => el.offsetHeight <= 86 && el.scrollWidth <= el.clientWidth));
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await open('Ohne Markierung', '<main style="height:2246px">Langer Text</main>');
+      await page.waitForTimeout(700);
+      assert(await label.isHidden());
       await percent(100);
       await open('Flex', '<div class="page" style="min-height:100vh">Flex</div>');
       await page.waitForTimeout(2100);
       assert(parseInt(await zoom.innerText()) >= 97);
-      console.log(engine.name(), browser.version(), 'fit, rotation, pointer, zoom, shrink, long pages, vh stable');
+      console.log(engine.name(), browser.version(), 'fit, rotation, pointer, zoom, shrink, paging, swipe, reopen, scroll mode, long pages, vh stable');
     } finally { await browser.close(); }
   }
 } finally { host.server.closeAllConnections(); host.server.close(); }
