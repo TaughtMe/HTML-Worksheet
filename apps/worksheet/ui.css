@@ -106,3 +106,37 @@
 .move-dialog select{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;background:white;margin-bottom:15px}
 .move-dialog h2{margin-top:0}
 @media(max-width:760px){.main>.toolbar>button{flex:1 1 125px;justify-content:center}.backup-tools{margin:0}.main>.toolbar{margin-bottom:14px}.heading-row{margin-bottom:16px}}
+/* A worksheet owns the viewport. The sandbox stays mounted while zooming. */
+.shell.reading{display:block;width:100%;height:100vh;height:100dvh;min-height:0;max-width:none;overflow:hidden}
+.reading>.sidebar,.reading .heading-row,.reading .library{display:none}
+.reading>.main{display:flex;flex-direction:column;height:100%;padding:0;position:relative}
+.reading .main-error{margin:0;max-height:24vh;overflow:auto;flex-shrink:0}
+.reading .runner-wrap{display:flex;flex:1;flex-direction:column;min-height:0;margin:0;border:0;border-radius:0;background:#e8e8e4}
+.sheet-viewport{min-width:0;min-height:0;overflow:auto;flex:1;overscroll-behavior-x:contain}
+.runner-wrap .runner-mount{position:relative;overflow:hidden;margin:auto}
+.runner-wrap .runner-mount iframe{position:absolute;inset:0 auto auto 0;max-width:none;min-height:0;transform-origin:top left}
+.runner-wrap>.toolbar{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;padding:4px 10px;justify-content:flex-start;background:#fcfbf7;border-bottom:1px solid #dcded6;flex-shrink:0}
+.runner-wrap>.toolbar>button,.zoom-tools button{border:0;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;width:auto;min-width:40px;padding:5px 9px;font:600 14px/1.1 system-ui;white-space:nowrap;color:var(--accent-dark);background:transparent;box-shadow:none}
+.runner-wrap>.toolbar>button:hover,.zoom-tools button:hover,.runner-wrap>.toolbar>button[aria-expanded=true]{background:#e2eadf}
+.runner-wrap>.toolbar>button[aria-label="Blatt schließen"]{background:var(--accent-dark);color:white}
+.runner-wrap .runner-label{flex:1 1 0;min-width:0;padding:0 6px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:transparent}
+.sheet-symbol{font-size:18px}
+button[aria-label="PDF herunterladen"] .sheet-symbol{font-size:13px;font-weight:750}
+.zoom-tools{display:flex;align-items:center;border-radius:10px;background:#eeeee9;flex-shrink:0}
+.zoom-tools .zoom-button{font-size:21px;font-weight:500}
+.zoom-tools .zoom-fit{min-width:62px;font-size:13px;font-variant-numeric:tabular-nums;padding-inline:3px}
+.zoom-tools button:disabled{opacity:.4}
+.reading .status-line{background:transparent;font-size:0;line-height:1;margin:0;padding:0 8px;display:flex;align-items:center;gap:6px}
+.reading .status-line:before{content:'';width:8px;height:8px;border-radius:50%;background:#c28527}
+.reading .status-line[data-kind=saved]:before{background:#478359}
+.reading .status-line:after{content:attr(data-short);font-size:12px}
+.sheet-drawer{position:absolute;top:50px;right:8px;z-index:5;max-height:calc(100% - 60px);overflow:auto;width:min(410px,calc(100% - 16px));padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px #272c2830}
+.sheet-drawer>.quiet{margin-left:auto;display:flex}
+.sheet-drawer .toolbar,.extra-actions{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0}
+.sheet-drawer .release{margin:12px 0;gap:5px}
+.sheet-drawer .backup-tools{margin:0}
+.sheet-drawer .secondary,.sheet-drawer .primary{flex:1 1 140px;font-size:14px}
+.shell:not(.reading) .sheet-viewport{height:60vh}
+@media(max-width:850px){.sheet-caption,.reading .status-line:after{display:none}.runner-wrap>.toolbar{gap:2px;padding:3px 5px}.reading .status-line{padding:0 4px}}
+@media(max-width:540px){.runner-wrap .runner-label{display:none}.runner-wrap>.toolbar{justify-content:space-between}.runner-wrap>.toolbar>button,.zoom-tools .zoom-button{padding:2px;min-width:34px}.zoom-tools .zoom-fit{min-width:47px;font-size:12px}.reading .status-line{padding:0;gap:0}.reading .status-line:before{width:6px;height:6px}}
+@media(max-width:359px){.runner-wrap>.toolbar{gap:0;padding-inline:2px}.runner-wrap>.toolbar>button,.zoom-tools .zoom-button{min-width:31px}}

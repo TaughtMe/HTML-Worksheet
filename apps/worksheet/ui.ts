@@ -1,3 +1,4 @@
+import { sheetViewport } from './src/viewport.ts';
 import { chapterOrder, chronological, notebookOf } from './src/structure.ts';
 import { example, promptFor } from './src/creator.ts';
 import type { AppActions, AppView, ContainerKind, ContainerView, MountedUi, WorksheetView } from './types.js';
@@ -159,9 +160,43 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   const pdf = button('PDF herunterladen', 'export', () => invoke(actions.exportPdf));
   const sharePdf = button('PDF teilen', 'export', () => invoke(actions.sharePdf));
   const close = button('Blatt schließen', 'remove', () => invoke(actions.closeWorksheet));
-  editorActions.append(saveNow, workingCopy, pdf, sharePdf, close);
+  const more = button('Weitere Aktionen', 'menu', () => toggleDrawer(drawer.hidden), 'sheet-more');
+  const drawer = el('section', 'sheet-drawer'); drawer.hidden = true;
+  drawer.id = 'sheet-drawer'; more.setAttribute('aria-controls', drawer.id);
+  const drawerClose = button('Menü schließen', 'remove', () => toggleDrawer(false), 'quiet');
+  const viewport = el('div', 'sheet-viewport');
+  function compact(control: HTMLButtonElement, glyph: string, label = '') {
+    control.title = control.getAttribute('aria-label')!;
+    const mark = el('span', 'sheet-symbol', glyph); mark.setAttribute('aria-hidden', 'true');
+    control.replaceChildren(mark);
+    if (label) control.append(el('span', 'sheet-caption', label));
+  }
+  compact(close, '←', 'Zurück'); compact(saveNow, '✓', 'Speichern');
+  compact(workingCopy, '⧉', 'Kopie'); compact(pdf, 'PDF'); compact(more, '•••');
+  const minus = el('button', 'zoom-button', '−'), plus = el('button', 'zoom-button', '+');
+  const fit = el('button', 'zoom-fit', '100 %');
+  minus.setAttribute('aria-label', 'Verkleinern'); plus.setAttribute('aria-label', 'Vergrößern');
+  fit.setAttribute('aria-label', 'Ganze Seite einpassen');
+  const zoom = el('div', 'zoom-tools'); zoom.append(minus, fit, plus);
+  editorActions.append(close, runnerLabel, zoom, saveNow, workingCopy, pdf, more);
+  function toggleDrawer(show: boolean) {
+    drawer.hidden = !show; more.setAttribute('aria-expanded', String(show));
+    if (show) drawerClose.focus();
+  }
+  shell.addEventListener('keydown', e => { if (!drawer.hidden && e.key === 'Escape') { toggleDrawer(false); more.focus(); } });
+  shell.addEventListener('pointerdown', e => {
+    if (!drawer.hidden && e.target instanceof Node && !drawer.contains(e.target) && !more.contains(e.target)) toggleDrawer(false);
+  });
+  for (const control of [backupIn, backupOut, sharePdf, importButton, createButton]) {
+    control.addEventListener('click', () => toggleDrawer(false));
+  }
   const runnerMount = el('div', 'runner-mount');
-  runnerWrap.append(runnerLabel, editorActions, runnerMount);
+  viewport.append(runnerMount);
+  const sizing = sheetViewport(viewport, runnerMount, fit, minus, plus);
+  const width = button('An Breite anpassen', 'move', () => { sizing.width(); toggleDrawer(false); });
+  const whole = button('Ganze Seite', 'sheet', () => { fit.click(); toggleDrawer(false); });
+  const extra = el('div', 'extra-actions'); extra.append(whole, width, sharePdf);
+  runnerWrap.append(editorActions, viewport);
   const release = el('footer', 'release');
   const version = el('details', 'display-version');
   version.append(el('summary', '', 'V.' + document.documentElement.dataset.displayVersion),
@@ -173,7 +208,23 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   }, 'secondary');
   release.append(version, checkUpdate, reload, updateMessage, backupTools);
   main.append(toolbar, errorBox, importNotice, heading, saveStatus, runnerWrap, library, release, prototypeNote);
+  main.append(drawer);
   shell.append(sidebar, main); root.append(shell, createDialog);
+  function reader(on: boolean) {
+    if (shell.classList.contains('reading') === on) return;
+    shell.classList.toggle('reading', on);
+    toggleDrawer(false);
+    if (on) {
+      drawer.append(drawerClose, extra, toolbar, release, importNotice, prototypeNote);
+      editorActions.insertBefore(saveStatus, zoom);
+      window.scrollTo(0, 0);
+    } else {
+      main.prepend(toolbar);
+      main.insertBefore(importNotice, heading);
+      main.insertBefore(saveStatus, runnerWrap);
+      main.append(release, prototypeNote);
+    }
+  }
   let latest: AppView | null = null;
 
   async function invoke(work: () => Promise<void>): Promise<void> {
@@ -250,6 +301,8 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     void invoke(() => work);
   }
   function render(view: AppView): void {
+    reader(!!view.openedId && !['error', 'conflict'].includes(view.save.state));
+    if (view.openedId !== latest?.openedId) toggleDrawer(false);
     importNotice.hidden = !view.openedId || !view.importNotice;
     importNotice.textContent = view.importNotice ?? '';
     updateMessage.textContent = (view.update?.message ?? '') + (view.update?.available && view.openedId ? ' Bitte zuerst das Blatt speichern und schließen.' : '');
@@ -258,6 +311,8 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     reload.disabled = view.busy || !!view.openedId;
     latest = view; errorBox.hidden = !view.error; errorBox.textContent = view.error ?? '';
     const saving = saveText(view); saveStatus.textContent = saving.text; saveStatus.dataset.kind = saving.kind;
+    saveStatus.title = saving.text;
+    saveStatus.dataset.short = saving.kind === 'saved' ? 'Gespeichert' : saving.kind === 'saving' ? 'Speichert …' : 'Lädt …';
     saveStatus.hidden = !view.openedId && view.save.state === 'idle' && !view.save.message;
     storageMessage.textContent = view.offline.ready ? view.offline.message : view.offline.message || 'Offline-Bereitschaft nicht bestätigt';
     storage.dataset.ready = String(view.offline.ready);
@@ -415,8 +470,8 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     const editing = !!view.openedId && view.save.state !== 'error' && view.save.state !== 'conflict';
     library.hidden = editing;
     runnerWrap.hidden = !view.openedId;
-    runnerLabel.textContent = view.openedTitle ? 'Arbeitsblatt · ' + view.openedTitle : 'Arbeitsblatt';
+    runnerLabel.textContent = view.openedTitle || 'Arbeitsblatt';
     runnerMount.hidden = !view.openedId;
   }
-  return { render, runnerMount, dispose() { root.replaceChildren(); } };
+  return { render, runnerMount, measure: sizing.measure, dispose() { sizing.dispose(); root.replaceChildren(); } };
 }

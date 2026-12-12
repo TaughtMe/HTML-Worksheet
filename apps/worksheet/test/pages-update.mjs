@@ -42,6 +42,7 @@ try {
   await page.locator('.status-line').filter({ hasText: 'Revision 0' }).waitFor();
   await page.frameLocator('iframe').locator('#text').fill('Vor dem Update');
   assets = await buildRelease();
+  await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
   await page.getByRole('button', { name: 'Nach Updates suchen' }).click();
   const reload = page.getByRole('button', { name: 'Neue Version öffnen' });
   await reload.waitFor();

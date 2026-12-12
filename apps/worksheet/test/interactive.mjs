@@ -62,6 +62,7 @@ const close = async () => { await page.getByRole('button', { name: 'Blatt schlie
 const open = async title => { await page.locator('article.card').filter({ hasNotText: 'Abgeschlossen' }).filter({ has: page.locator('.card-title', { hasText: new RegExp('^' + title + '$') }) }).first().getByRole('button', { name: 'Öffnen', exact: true }).click(); await confirmed(); };
 async function backup() {
   const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
   await page.getByRole('button', { name: 'Sicherung exportieren' }).click();
   const bytes = await readFile(await (await pending).path());
   return { bytes, records: await parseBackup(new File([bytes], 'backup.json')) };
@@ -269,7 +270,14 @@ try {
   const completedCard = page.locator('article.card').filter({ hasText: 'Abgeschlossen' }).filter({ has: page.locator('.card-title', { hasText: /^Interaktiv$/ }) }).first();
   await completedCard.getByRole('button', { name: 'Öffnen', exact: true }).click(); await confirmed();
   assert.equal(await frame().locator('html').getAttribute('inert'), '');
-  await assert.rejects(frame().locator('#add').click({ timeout: 300 }));
+  // A dispatched pointer can be ignored by an inert document even when Playwright
+  // resolves click(). Verify both the actual event and the worksheet's response.
+  const frozen = await frame().locator('#number').innerText();
+  const locked = frame().locator('#add');
+  await locked.evaluate(el => el.addEventListener('click', () => el.dataset.clicked = 'yes'));
+  await locked.click({ timeout: 500 }).catch(error => { if (error.name !== 'TimeoutError') throw error; });
+  assert.equal(await locked.getAttribute('data-clicked'), null);
+  assert.equal(await frame().locator('#number').innerText(), frozen);
   const completedSaved = await backup();
   const completedIds = completedSaved.records.instances.filter(item => item.status === 'completed').map(item => item.id);
   assert(completedSaved.records.revisions.filter(item => completedIds.includes(item.instanceId)).every(item => item.revision === 0));
@@ -329,6 +337,14 @@ try {
   if (process.env.WORKSHEET_HTML) {
     await page.getByLabel('HTML-Arbeitsblatt auswählen').setInputFiles(process.env.WORKSHEET_HTML);
     await confirmed();
+    // Playwright's Chromium locator.click() uses unscaled coordinates in sandboxed
+    // subframes. Keep this workflow at page width. viewport.mjs tests scaled hits.
+    async function fitWidth() {
+      await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
+      await page.getByRole('button', { name: 'An Breite anpassen' }).click();
+      await page.waitForFunction(() => document.querySelector('.zoom-fit')?.textContent === '100 %');
+    }
+    await fitWidth();
     assert.equal(await frame().locator('.scard').count(), 10);
     await frame().locator('.scard[data-s="1"]').click();
     const task = frame().locator('.task').first();
@@ -356,7 +372,7 @@ try {
     assert(stored.includes('"pos"'));
     await close();
     const title = process.env.WORKSHEET_HTML.split(/[\\/]/).at(-1).replace(/\.html$/i, '');
-    await open(title);
+    await open(title); await fitWidth();
     await frame().locator('.scard[data-s="1"]').click();
     assert(await frame().locator('.task').first().evaluate(element => element.classList.contains('done')));
     await frame().locator('[data-act="home"]').click();
@@ -370,7 +386,7 @@ try {
     const resetBackup = await backup();
     const resetState = unpackInteractive(resetBackup.records.revisions.find(item => item.instanceId === instance.id).state);
     assert.equal(resetState.controls.length, 0);
-    await close(); await open(title);
+    await close(); await open(title); await fitWidth();
     await frame().locator('.scard[data-s="1"]').click();
     assert.equal(await frame().locator('.task').first().locator('.num').inputValue(), '');
     assert(!(await frame().locator('.task').first().evaluate(element => element.classList.contains('done'))));

@@ -137,7 +137,8 @@ try {
     await page.frameLocator('iframe').locator('#text').fill('Antwort vor fehlgeschlagenem PWA-Update');
     await page.locator('.status-line').filter({ hasText: 'Revision 1' }).waitFor();
     current = await release(); tamper = '/icons/icon-512.png';
-    await page.getByRole('button', { name: 'Nach Updates suchen' }).click();
+    await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
+  await page.getByRole('button', { name: 'Nach Updates suchen' }).click();
     await page.getByText('Updateprüfung fehlgeschlagen. Bitte online erneut versuchen.', { exact: true }).waitFor();
     assert.deepEqual(await status(page), { ready: true, version: oldVersion });
     assert.equal(await page.frameLocator('iframe').locator('#text').inputValue(), 'Antwort vor fehlgeschlagenem PWA-Update');

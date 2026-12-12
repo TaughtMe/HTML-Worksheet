@@ -77,6 +77,11 @@
   [
     "node",
     "tools/megamind/project-check.mjs",
+    "test:app:viewport"
+  ],
+  [
+    "node",
+    "tools/megamind/project-check.mjs",
     "test:app:pages-update"
   ],
   [

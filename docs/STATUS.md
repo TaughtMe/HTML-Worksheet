@@ -2,6 +2,16 @@ Stand: 12. Dezember 2026 (Europe/Berlin)
 
 # Entwicklungsstand
 
+## V.0.1.3 – Blattansicht und Zoom
+
+Auftrag `bb023b7614c643729971bc8d5245cd44`, Implementierung `d7ddeb7`, Prüfstand `fcee14e`, lokaler Build `20261212.162527.251`. Alle 18 Projektprüfungen bestanden. Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0. [Projektbefehle](../Megamind-Vault/checks.json), [Prüfprotokolle](../Megamind-Vault/Pruefungen/) und [Bedienung](../apps/worksheet/README.md#blattansicht).
+
+- `npm run test:app:viewport` prüft A4 mit 794 × 1123 CSS-Pixeln bei 1024 × 768 und 390 × 844, Zoom, Eingabe, Rückkehr zur verfügbaren Breite, zwei lange Seiten und stabile Höhe bei 100vh. Bei 1600 × 1225 blieb für die Kreis-Werkstatt eine Höhe von 1176 Pixeln. Die Startübersicht passte mit 84 % ins Fenster.
+- Der Sol-Review führte zu Korrekturen bei der Rückkopplung von Fenster- und Inhaltshöhe, bei dynamischer Breite und der Erkennung mehrerer Seiten. Abschließendes Delta ohne kritische Blocker. Die Sandbox bleibt unverändert. Die Messung liefert begrenzte Werte über den vorhandenen Port.
+- Ein Chromium-Lauf erwartete bei einem schreibgeschützten Blatt eine abgewiesene Playwright-Aktion. Der Test prüft nun, dass kein Klickereignis ankommt, Zähler und Revision unverändert bleiben und das Dokument weiterhin gesperrt ist.
+- Bei schnellem Stationswechsel konnte die neue Aufgabe als höhenabhängige Größenänderung gelten. Die Größenprüfung berücksichtigt nun die Stärke der Änderung. Der Ablauf mit Lösung, Wiederherstellung und Zurücksetzen wählt die Breitenansicht, weil die automatische Klickposition von Playwright in skalierten Chromium-Frames abwich. In einer separaten Prüfung mit Bildschirmkoordinaten gelangen bei 95 % die Stationswahl und beide Klicks zum Zurücksetzen sowie bei 100 % die Rückkehr zur Übersicht. Zusätzliche Messung der Werkzeugleiste zwischen 320 und 1600 Pixeln ohne horizontalen Überlauf.
+- Die Eingabeprüfung verwendet in WebKit Touch und in Chromium die Maus. Ein zusätzlicher simulierter Fingertipp in Chromium traf versetzt, reproduzierbar auch in einem separaten sandboxed srcdoc-Frame ohne App. Keine Aussage zu echtem Android-Touch oder iPad/Safari. Keine unabhängige menschliche Sicherheitsabnahme.
+
 ## V.0.1.2 · Ordner, Hefte und Kapitel
 
 Auftrag `29f613c39d59480298113501775a361b`, Implementierung `27b177e`, Prüfstand `2da519d`. Am 12. Dezember 2026 bestanden alle 17 [Projektbefehle](../Megamind-Vault/checks.json) einschließlich der neuen mobilen Navigation und der Original-Kreis-Werkstatt. Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0. [Prüfprotokolle](../Megamind-Vault/Pruefungen/) und [Bedienung und Formatgrenzen](../apps/worksheet/README.md#hefte-und-kapitel).

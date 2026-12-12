@@ -2,7 +2,7 @@ import { Budget, decode, exact, positive, revision, validateState } from './cont
 import type { Field, State } from './contract.ts';
 import type { StrictConfig } from './strict-import.ts';
 import { interactiveAdapter } from '../../worksheet/src/interactive-adapter.ts';
-declare const __LAB_CONFIG__: { origin: string; manifest: Field[]; durability?: 'memory' | 'committed'; readOnly?: boolean; mode?: 'strict-v1' | 'interactive-v1'; action?: StrictConfig['action']; initialStorage?: [string, string][] };
+declare const __LAB_CONFIG__: { origin: string; measure?: boolean; manifest: Field[]; durability?: 'memory' | 'committed'; readOnly?: boolean; mode?: 'strict-v1' | 'interactive-v1'; action?: StrictConfig['action']; initialStorage?: [string, string][] };
 const config = __LAB_CONFIG__;
 const durability = config.durability === 'committed' ? 'committed' : 'memory';
 let port: MessagePort | null = null, sid = '', incoming = 0, outgoing = 0;
@@ -35,7 +35,62 @@ function lockEditing(lock: boolean) {
     if (saved.start !== null && saved.end !== null) (saved.element as HTMLInputElement).setSelectionRange(saved.start, saved.end);
   }
 }
-function stop() { phase = 'closed'; clearTimeout(quiet); clearTimeout(maxWait); interactive?.dispose(); strictButton?.removeEventListener('click', strictClick); port?.close(); }
+let stopMeasuring: (() => void) | undefined;
+function measureSheet() {
+  if (!config.measure || !document.body || typeof ResizeObserver === 'undefined') return;
+  let previous = '', last = -Infinity, timer: ReturnType<typeof setTimeout> | undefined;
+  let lastFrameHeight = 0, lastHeight = 0, lastRaw = 0, expanded = false, retryWidth = false;
+  const bound = (n: number) => Math.min(65536, Math.max(1, Math.ceil(n) || 1));
+  function measure() {
+    timer = undefined;
+    if (phase !== 'active' || !document.body || !innerWidth) return;
+    last = performance.now();
+    const body = document.body, rect = body.getBoundingClientRect();
+    const root = document.documentElement;
+    // Use body bounds when nothing overflows. Root scrollHeight alone is at
+    // least the viewport, even after the worksheet shrinks to a short page.
+    const bottom = Math.max(rect.bottom, rect.top + body.scrollHeight) + scrollY + (parseFloat(getComputedStyle(body).marginBottom) || 0);
+    let height = bound(Math.max(bottom, root.scrollHeight > innerHeight ? root.scrollHeight : 0));
+    // A vh-based layout can grow whenever the host fits the previous report.
+    // Keep the first height if enlarging the frame only generated more overflow.
+    const raw = height;
+    if (lastFrameHeight && ((innerHeight > lastFrameHeight && height > innerHeight && height > lastHeight
+        && height - lastHeight <= 2 * (innerHeight - lastFrameHeight) + 1)
+      || (lastFrameHeight === innerHeight && raw === lastRaw))) height = lastHeight;
+    const overflow = root.scrollWidth > innerWidth;
+    const width = retryWidth && !overflow ? 1 : bound(Math.max(innerWidth, root.scrollWidth));
+    const single = document.querySelectorAll('[data-worksheet-page], .page, .a4, .sheet').length === 1;
+    const key = [innerWidth, width, height, single].join('/');
+    lastFrameHeight = innerHeight;
+    lastHeight = height;
+    lastRaw = raw;
+    if (previous === key || pending || request) {
+      if (previous !== key) schedule();
+      return;
+    }
+    expanded = overflow || (expanded && !retryWidth);
+    retryWidth = false;
+    previous = key;
+    try { send('SHEET_SIZE', { width, height, single }); } catch { stop(); }
+  }
+  function schedule() {
+    if (timer === undefined && phase === 'active') timer = setTimeout(measure, Math.max(0, 500 - (performance.now() - last)));
+  }
+  const observer = new ResizeObserver(schedule);
+  observer.observe(document.body);
+  // Reprobe at the available width after removing a previously overflowing element.
+  const removals = new MutationObserver(records => {
+    if (expanded && records.some(record => record.type === 'attributes' || Array.from(record.removedNodes).some(node => node.nodeType === 1))) {
+      retryWidth = true;
+      schedule();
+    }
+  });
+  removals.observe(document.body, { childList: true, subtree: true, attributeFilter: ['hidden', 'class', 'style', 'open'] });
+  window.addEventListener('resize', schedule);
+  stopMeasuring = () => { observer.disconnect(); removals.disconnect(); clearTimeout(timer); window.removeEventListener('resize', schedule); };
+  schedule();
+}
+function stop() { phase = 'closed'; stopMeasuring?.(); clearTimeout(quiet); clearTimeout(maxWait); interactive?.dispose(); strictButton?.removeEventListener('click', strictClick); port?.close(); }
 function send(type: string, payload: unknown) {
   if (!port || phase === 'closed') return;
   const data = JSON.stringify({ v: 1, sessionId: sid, seq: ++outgoing, type, payload });
@@ -154,6 +209,7 @@ function onPort(event: MessageEvent) {
     if (x.type === 'CLOSE' && exact(p, ['code']) && ['USER_CLOSE', 'REPLACED', 'TIMEOUT', 'PROTOCOL', 'NAVIGATION'].includes(p.code)) { stop(); return; }
     if (x.type === 'RESTORE_STATE' && phase === 'restore' && exact(p, ['requestId', 'revision', 'adapterId', 'adapterVersion', 'state']) && p.requestId === 1 && revision(p.revision) && p.adapterId === adapterId && p.adapterVersion === 1) {
       restore(validateState(p.state, config.manifest)); rev = p.revision; phase = 'active'; send('RESTORED', { requestId: 1, revision: rev });
+      measureSheet();
       if (interactive) changed();
       return;
     }

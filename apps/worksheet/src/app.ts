@@ -57,6 +57,7 @@ async function open(id: string, alreadySaved = false) {
     ? 'Interaktives HTML · localStorage und benannte Formularfelder werden pro Arbeitskopie gesichert. Nach dem Skriptstart haben gespeicherte Formularwerte Vorrang; dynamische Felder benötigen stabile IDs oder Namen. PDF ist ein Textbericht der geöffneten Ansicht und Formulareingaben; lange Ansichten werden gekürzt. Grafik, Canvas und verborgene Stationen werden nicht abgebildet.' + (loaded.parsed.fontsRemoved ? ' Externe Google-Schriften werden durch lokale Ersatzschriften angezeigt.' : '') : '';
   view.save = { state: 'idle', message: 'Letzter bestätigter Stand wird geladen …' }; render();
   const current = new DurableSession(repo, loaded, nonce, ui.runnerMount, {
+    measure: ui.measure,
     saving() { view.save = { state: 'saving', message: 'Änderung wird lokal bestätigt …' }; render(); },
     confirmed(revision) { view.save = { state: 'saved', message: `Zuletzt lokal bestätigt: Revision ${revision}. Weitere Eingaben werden automatisch übertragen.` }; render(); },
     failed(code) { view.save = { state: code === 'CONFLICT' ? 'conflict' : 'error', message: message(Error(code)) }; view.error = view.save.message; render(); }

@@ -7,7 +7,7 @@ import { normalizeInteractive } from './interactive-import.ts';
 import { unpackInteractive } from './interactive-state.ts';
 declare const __RUNNER_SOURCE__: string;
 type Opened = Awaited<ReturnType<Repository['read']>>;
-interface Hooks { saving(): void; confirmed(revision: number): void; failed(code: string): void }
+interface Hooks { measure?(frame: HTMLIFrameElement, width: number, height: number, single: boolean): void; saving(): void; confirmed(revision: number): void; failed(code: string): void }
 export interface ConfirmedSnapshot { revision: number; state: State }
 interface Snapshot { requestId: number; crossed: boolean; resolve: (snapshot: ConfirmedSnapshot) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
 const literal = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
@@ -27,7 +27,7 @@ export class DurableSession {
     const channel = new MessageChannel(); this.port = channel.port1; this.port.onmessage = event => this.receive(event); this.port.onmessageerror = () => this.close('PROTOCOL'); this.port.start();
     this.frame.setAttribute('sandbox', 'allow-scripts'); this.frame.setAttribute('referrerpolicy', 'no-referrer'); this.frame.title = 'Arbeitsblatt bearbeiten';
     const parsed = loaded.parsed;
-    const config = literal({ origin: location.origin, manifest: parsed.manifest, mode: parsed.mode,
+    const config = literal({ origin: location.origin, measure: !!hooks.measure, manifest: parsed.manifest, mode: parsed.mode,
       action: parsed.mode === 'strict-v1' ? parsed.action : undefined,
       initialStorage: parsed.mode === 'interactive-v1' ? unpackInteractive(this.state).storage : undefined,
       durability: 'committed', readOnly: loaded.instance.status === 'completed' });
@@ -53,6 +53,12 @@ export class DurableSession {
   private receive(event: MessageEvent) {
     try {
       const x = decode(event.data, event.ports, this.inputBudget), p = x.payload; check(x.sessionId === this.sessionId && x.seq === ++this.input, 'PROTOCOL');
+      if (x.type === 'SHEET_SIZE' && this.hooks.measure && this.phase === 'active'
+        && exact(p, ['width', 'height', 'single']) && positive(p.width) && p.width <= 65536
+        && positive(p.height) && p.height <= 65536 && typeof p.single === 'boolean') {
+        this.hooks.measure(this.frame, p.width, p.height, p.single);
+        return;
+      }
       if (x.type === 'CAPTURE_FAILED' && this.loaded.template.adapterId === 'interactive-storage'
         && this.phase === 'active' && !this.committing && exact(p, ['requestId', 'code']) && ['STATE_LIMIT', 'STATE_BUSY'].includes(p.code)
         && (p.requestId === 0 || p.requestId === this.snapshot?.requestId)) {

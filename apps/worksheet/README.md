@@ -10,6 +10,14 @@ npm run start:app
 
 Die App öffnet auf `http://127.0.0.1:4174`. Service Worker benötigen HTTPS oder localhost. Es gibt keine CDN-Abhängigkeit und kein Serverkonto. Für einen ersten Versuch eignet sich [demo-strict-fields.html](../../tests/fixtures/demo-strict-fields.html).
 
+## Blattansicht
+
+Beim Öffnen bleibt oben eine schmale Leiste. „Zurück“ führt wieder zur Heftansicht. Die App passt kurze Blätter und einzelne gekennzeichnete Seiten automatisch ins Fenster ein. Lange Inhalte bleiben scrollbar. Die automatische Erkennung orientiert sich am Platzbedarf und an genau einem Element mit `data-worksheet-page`, `.page`, `.a4` oder `.sheet`.
+
+- Mit + und − lässt sich die Darstellung in Schritten um den Faktor 1,25 verändern. Ein Klick auf die Prozentzahl passt die ganze Seite wieder ein.
+- Unter „Weitere Aktionen“ lässt sich „An Breite anpassen“ wählen. Hier liegen auch die Sicherungsfunktionen.
+- Bei sehr langen oder breiten Dokumenten begrenzen 12,5 bis 300 Prozent und 4096 CSS-Pixel pro Frameachse den Zoom. Individuelle HTML-Layouts mit eigenen Scrollbereichen können weiterhin Scrollen erfordern.
+
 ## Hefte und Kapitel
 
 - **Alle Arbeitshefte** zeigt alle vorhandenen Hefte, auch die aus Ordnern. Die App hat keinen separaten Archivstatus für Hefte. Ein Ordner zeigt seine direkt zugeordneten Hefte. Auf schmalen Bildschirmen stehen Ordner und Navigation oben.

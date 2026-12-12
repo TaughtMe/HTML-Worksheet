@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 // Use the user-facing button so Playwright observes the same busy/disabled boundary as a person.
 export async function importWorksheet(page, file, buttonName = 'Blatt öffnen') {
+  if (await page.locator('.reading .sheet-drawer[hidden]').count()) await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: buttonName, exact: true }).click()]);
   await chooser.setFiles(file);
 }
@@ -40,7 +41,7 @@ export async function captureApp(page, output) {
     screenshots.push({ path, viewport, actions, bytes: data.length, sha256: createHash('sha256').update(data).digest('hex'),
       worksheetViewport: { path: worksheetPath, controls: worksheetControls, bytes: worksheetData.length, sha256: createHash('sha256').update(worksheetData).digest('hex') },
       note: 'Viewport only, no physical device claim; vertical page scrolling is allowed, horizontal clipping is not' });
-    for (const label of ['Blatt öffnen', 'Jetzt speichern', 'Arbeitskopie anlegen', 'PDF herunterladen']) assert(actions.some(action => action.label === label), `Missing action ${label}`);
+    for (const label of ['Blatt schließen', 'Jetzt speichern', 'Arbeitskopie anlegen', 'PDF herunterladen', 'Weitere Aktionen']) assert(actions.some(action => action.label === label), `Missing action ${label}`);
     assert(actions.every(action => action.visible && action.horizontalViewport && action.insideContainer), `Action outside viewport/container at ${viewport.width}px: ${JSON.stringify(actions.filter(action => !action.visible || !action.horizontalViewport || !action.insideContainer))}`);
   } } finally { if (original) await page.setViewportSize(original); }
   return screenshots;

@@ -133,7 +133,8 @@ try {
     const card = page.locator('article.card').filter({ has: page.locator('.card-title', { hasText: /^Fixture A$/ }) }); await card.getByRole('button', { name: 'Kopie erstellen', exact: true }).click(); await page.locator('.status-line').filter({ hasText: 'Revision 0' }).waitFor(); assert.equal(await page.frameLocator('iframe').locator('#text').inputValue(), 'Quota-Kandidat bleibt erhalten');
   });
   await stage(functionalStages[4], async () => {
-    const [backup] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Sicherung exportieren', exact: true }).click()]); const path = join(output, 'backup.json'); await backup.saveAs(path);
+    await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
+  const [backup] =  await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Sicherung exportieren', exact: true }).click()]); const path = join(output, 'backup.json'); await backup.saveAs(path);
     const data = JSON.parse(await readFile(path, 'utf8')); assert.equal(data.format, 'html-worksheet-backup'); const previous = await library(page);
     await importWorksheet(page, path, 'Sicherung importieren'); await page.waitForFunction(() => !document.querySelector('button[aria-label="Sicherung importieren"]').disabled);
     await close(page); await page.getByRole('navigation', { name: 'Ordner und Arbeitshefte' }).getByRole('button', { name: 'Alle Arbeitshefte' }).click();
