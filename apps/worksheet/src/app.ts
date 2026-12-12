@@ -17,6 +17,7 @@ const errors: Record<string, string> = {
   INTERACTIVE_EMBED: 'Eingebettete Frames oder Plugins werden nicht unterstützt. Bitte den Inhalt direkt in die HTML-Datei integrieren.',
   INTERACTIVE_MODULE: 'Diese Datei benötigt ein Modulskript. Bitte eine einzelne HTML-Datei mit eingebettetem klassischem JavaScript exportieren.',
   INTERACTIVE_POLICY: 'Die Datei enthält eigene HTTP- oder Sicherheitsanweisungen. Bitte meta http-equiv aus dem Arbeitsblatt entfernen.',
+  SECTION_CHANGED: 'Die Seiten oder Kapitel wurden inzwischen verändert. Bitte öffne das Heft erneut.',
   CONFLICT: 'Ein anderer Tab hat dieses Blatt geändert. Deine ungesicherte Antwort bleibt bis zum Schließen im Arbeitsspeicher. Lege eine Arbeitskopie an.',
   READ_ONLY: 'Dieses Blatt ist abgeschlossen. Zum Weiterarbeiten bitte eine Arbeitskopie anlegen.',
   CONTAINER_NOT_EMPTY: 'Dieser Ordner enthält noch Inhalte. Verschiebe oder lösche diese zuerst.',
@@ -74,10 +75,19 @@ const actions: AppActions = {
   checkUpdate: () => checkUpdate(true),
   selectContainer: id => operation(async () => { if (session) { await checkpoint('close'); session.close(); session = null; view.openedId = null; view.openedTitle = ''; view.save = { state: 'idle', message: '' }; } view.selectedContainerId = id; }),
   openWorksheet: id => operation(() => open(id)),
-  importWorksheet: file => operation(async () => { const id = await repo.create(file, view.selectedContainerId); await open(id); }),
+  importWorksheet: (file, target) => operation(async () => {
+    const destination = target ?? view.selectedContainerId;
+    const id = await repo.create(file, destination);
+    await open(id);
+    view.selectedContainerId = destination;
+  }),
   createContainer: (kind, title, parentId) => operation(async () => {
     if (session) { await checkpoint('close'); session.close(); session = null; view.openedId = null; view.openedTitle = ''; view.save = { state: 'idle', message: '' }; }
     view.selectedContainerId = await repo.createContainer(kind, title, parentId);
+  }),
+  splitChapter: (title, section, before, snapshot) => operation(async () => {
+    if (session) throw Error('CONFLICT');
+    view.selectedContainerId = await repo.splitChapter(title, section, before, snapshot);
   }),
   renameContainer: (id, title, revision) => operation(() => repo.editContainer(id, revision, { title })),
   moveContainer: (id, parentId, revision) => operation(() => repo.editContainer(id, revision, { parentId })),

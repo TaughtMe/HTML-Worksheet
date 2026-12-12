@@ -51,7 +51,12 @@ export function validateInstance(x: InstanceRecord): void {
   title(x.title); date(x.createdAt); date(x.updatedAt);
 }
 export function validateContainer(x: ContainerRecord): void {
-  check(exact(x, ['id', 'schemaVersion', 'kind', 'parentId', 'title', 'metadataRevision', 'createdAt', 'updatedAt']));
+  const keys = ['id', 'schemaVersion', 'kind', 'parentId', 'title', 'metadataRevision', 'createdAt', 'updatedAt'];
+  if (Object.hasOwn(x, 'chapterOrder')) {
+    check(x.kind === 'folder' && x.parentId !== null && Number.isSafeInteger(x.chapterOrder) && x.chapterOrder! >= 0 && x.chapterOrder! < 256);
+    keys.push('chapterOrder');
+  }
+  check(exact(x, keys));
   check(validId(x.id) && x.schemaVersion === 1 && ['folder', 'notebook'].includes(x.kind) && (x.parentId === null || validId(x.parentId)) && revision(x.metadataRevision));
   title(x.title); date(x.createdAt); date(x.updatedAt);
 }

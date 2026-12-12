@@ -1,7 +1,9 @@
+import { chapterOrder, chronological, notebookOf } from './src/structure.ts';
 import { example, promptFor } from './src/creator.ts';
 import type { AppActions, AppView, ContainerKind, ContainerView, MountedUi, WorksheetView } from './types.js';
 
 const icon = (name: string): string => ({
+  back: '←', down: '▾', right: '▸',
   home: '⌂', folder: '▰', notebook: '▤', chapter: '◫', sheet: '▧', add: '+',
   open: '↗', edit: '✎', move: '↔', remove: '×', search: '⌕', save: '✓',
   import: '＋', export: '⇧', offline: '◉', menu: '⋯',
@@ -101,7 +103,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   root.replaceChildren();
   const shell = el('div', 'shell');
   const sidebar = el('aside', 'sidebar');
-  const brand = el('div', 'brand', 'Meine Blätter');
+  const brand = el('div', 'brand', 'Meine Hefte');
   brand.append(el('small', '', 'LOKALER ARBEITSBEREICH'));
   const navSection = el('div', 'side-label', 'Bibliothek');
   const tree = el('nav', 'tree'); tree.setAttribute('aria-label', 'Ordner und Arbeitshefte');
@@ -117,35 +119,38 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
 
   const main = el('main', 'main');
   const toolbar = el('div', 'toolbar');
-  const toolbarGrow = el('div', 'grow');
+  const backupTools = el('div', 'backup-tools');
   const importInput = el('input', 'sr-only'); importInput.type = 'file'; importInput.accept = '.html,text/html'; importInput.setAttribute('aria-label', 'HTML-Arbeitsblatt auswählen');
-  const importButton = button('Blatt öffnen', 'open', () => importInput.click());
+  const importButton = button('Blatt öffnen', 'open', () => { importTarget = undefined; importInput.click(); });
   const createDialog = creator(() => void invoke(() => actions.importWorksheet(new File([example], 'Prozentlabor.html', { type: 'text/html' }))));
   const createButton = button('Erstellen', 'edit', () => createDialog.showModal(), 'primary');
-  const newFolderButton = button('Neu', 'add', () => showCreate('folder'));
+  const newFolderButton = button('Ordner', 'add', () => showCreate('folder'), 'folder-add');
+  sidebar.insertBefore(newFolderButton, storage);
+  let looseMode = false;
+  const collapsed = new Set<string>();
+  let importTarget: string | undefined;
   const backupOut = button('Sicherung exportieren', 'export', actions.exportBackup);
   const backupIn = button('Sicherung importieren', 'import', () => backupInput.click());
   const backupInput = el('input', 'sr-only'); backupInput.type = 'file'; backupInput.accept = '.json,application/json'; backupInput.setAttribute('aria-label', 'Sicherungsdatei auswählen');
-  toolbar.append(createButton, importInput, importButton, newFolderButton, toolbarGrow, backupInput, backupIn, backupOut);
+  toolbar.append(createButton, importInput, importButton);
+  backupTools.append(backupInput, backupIn, backupOut);
   const errorBox = el('div', 'main-error'); errorBox.hidden = true; errorBox.setAttribute('role', 'alert');
   const importNotice = el('p', 'card-meta'); importNotice.hidden = true;
-  const prototypeNote = el('p', 'card-meta', 'Technischer MVP: vorerst nur Beispieldaten verwenden.');
+  const prototypeNote = el('p', 'card-meta prototype-note', 'Testversion · Bitte nur Beispieldaten verwenden.');
   const heading = el('div', 'heading-row');
   const headingCopy = el('div');
   const crumb = el('div', 'crumb');
   const title = el('h1', 'page-title', 'Alle Arbeitsblätter');
   headingCopy.append(crumb, title);
-  const createNotebook = button('Arbeitsheft hinzufügen', 'add', () => showCreate('notebook'), 'secondary');
-  const createChapter = button('Kapitel hinzufügen', 'add', () => showCreate('folder'), 'secondary');
-  heading.append(headingCopy, createChapter, createNotebook);
+  const createNotebook = button('Arbeitsheft hinzufügen', 'add', () => showCreate('notebook'), 'book-new');
+  createNotebook.replaceChildren(el('span', '', '+'), document.createTextNode('Arbeitsheft'));
+  const createChapter = button('Kapitel hinzufügen', 'add', () => showCreate('chapter'), 'secondary');
+  heading.append(headingCopy);
   const saveStatus = el('div', 'status-line'); saveStatus.setAttribute('role', 'status'); saveStatus.setAttribute('aria-live', 'polite');
-  const sectionHead = el('div', 'section-head');
-  const sectionTitle = el('h2', '', 'Arbeitsblätter');
-  const refreshText = el('span', 'card-meta');
-  sectionHead.append(sectionTitle, refreshText);
-  const containersGrid = el('div', 'card-grid');
-  const worksheetsGrid = el('div', 'card-grid');
-  const empty = el('div', 'empty');
+  const library = el('div', 'library');
+  const containersGrid = el('div', 'book-grid');
+  const worksheetsGrid = el('div', 'book-pages');
+  library.append(containersGrid, worksheetsGrid);
   const runnerWrap = el('section', 'runner-wrap'); runnerWrap.hidden = true;
   const runnerLabel = el('div', 'runner-label', 'Arbeitsblatt');
   const editorActions = el('div', 'toolbar');
@@ -166,8 +171,8 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   const reload = button('Neue Version öffnen', 'open', () => {
     if (!latest?.busy && !latest?.openedId) location.reload();
   }, 'secondary');
-  release.append(version, checkUpdate, reload, updateMessage);
-  main.append(toolbar, prototypeNote, errorBox, importNotice, heading, saveStatus, sectionHead, containersGrid, worksheetsGrid, empty, runnerWrap, release);
+  release.append(version, checkUpdate, reload, updateMessage, backupTools);
+  main.append(toolbar, errorBox, importNotice, heading, saveStatus, runnerWrap, library, release, prototypeNote);
   shell.append(sidebar, main); root.append(shell, createDialog);
   let latest: AppView | null = null;
 
@@ -175,12 +180,16 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     try { await work(); }
     catch (error) { errorBox.hidden = false; errorBox.textContent = error instanceof Error ? error.message : 'Aktion fehlgeschlagen'; }
   }
-  function showCreate(kind: ContainerKind): void {
-    if (!latest) return;
-    const title = window.prompt(kind === 'notebook' ? 'Name des Arbeitshefts' : 'Name des Ordners oder Kapitels');
-    if (title === null || !title.trim()) return;
-    const parentId = kind === 'folder' ? latest.selectedContainerId : null;
-    void invoke(() => actions.createContainer(kind, title.trim(), parentId));
+  function showCreate(kind: ContainerKind | 'chapter'): void {
+    if (!latest || latest.busy) return;
+    const book = notebookOf(latest.containers, latest.selectedContainerId);
+    const label = kind === 'notebook' ? 'Arbeitshefts' : kind === 'chapter' ? 'Kapitels' : 'Ordners';
+    const name = window.prompt('Name des ' + label)?.trim();
+    if (!name) return;
+    const parent = kind === 'chapter' ? book?.id : kind === 'notebook' ? latest.selectedContainerId : null;
+    if (parent === undefined) return;
+    looseMode = false;
+    void invoke(() => actions.createContainer(kind === 'chapter' ? 'folder' : kind, name, parent));
   }
   function editTitle(item: ContainerView | WorksheetView, isContainer: boolean): void {
     const value = window.prompt('Neuer Titel', item.title);
@@ -192,17 +201,46 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   }
   function moveItem(item: ContainerView | WorksheetView, isContainer: boolean): void {
     if (!latest) return;
-    const candidates = latest.containers.filter(c => !isContainer || c.id !== item.id);
-    const choices = candidates.map((c, index) => `${index + 1}: ${c.title} (${c.kind === 'notebook' ? 'Arbeitsheft' : 'Ordner/Kapitel'})`).join('\n');
-    const answer = window.prompt(`Ziel auswählen: 0 = oberste Ebene\n${choices}`, '0');
-    if (answer === null) return;
-    const index = Number(answer.trim());
-    if (!Number.isInteger(index) || index < 0 || index > candidates.length) { errorBox.hidden = false; errorBox.textContent = 'Bitte eine der angezeigten Zielnummern wählen.'; return; }
-    const target = index === 0 ? null : candidates[index - 1].id;
-    const work = isContainer
-      ? actions.moveContainer(item.id, target, item.metadataRevision)
-      : actions.moveWorksheet(item.id, target, item.metadataRevision);
-    void invoke(() => work);
+    const items = latest.containers;
+    const modal = el('dialog', 'creator move-dialog');
+    modal.setAttribute('aria-label', 'Verschieben');
+    const destination = el('select');
+    destination.setAttribute('aria-label', 'Ziel');
+    const current = 'parentId' in item ? item.parentId : item.containerId;
+    const chapter = 'kind' in item && item.kind === 'folder' && notebookOf(items, item.id);
+    function option(id: string | null, label: string) {
+      const entry = el('option', '', label);
+      entry.value = id ?? ''; entry.selected = current === id; destination.append(entry);
+    }
+    if (!chapter) option(null, isContainer ? 'Alle Arbeitshefte' : 'Lose Seiten');
+    for (const candidate of items.slice().sort(chapterOrder)) {
+      const book = notebookOf(items, candidate.id);
+      if (isContainer && (chapter ? candidate.kind !== 'notebook' : !!book)) continue;
+      if (!isContainer && !book) continue;
+      const path = [candidate];
+      while (path[0].parentId) {
+        const parent = items.find(c => c.id === path[0].parentId);
+        if (!parent) break;
+        path.unshift(parent);
+      }
+      if (path.some(c => c.id === item.id)) continue;
+      option(candidate.id, path.map(c => c.title).join(' › '));
+    }
+    const row = el('div', 'creator-actions');
+    const submit = button('Verschieben', 'move', () => {
+      const target = destination.value || null;
+      modal.close();
+      if (target === current) return;
+      if (target) collapsed.delete(target);
+      void invoke(() => isContainer
+        ? actions.moveContainer(item.id, target, item.metadataRevision)
+        : actions.moveWorksheet(item.id, target, item.metadataRevision));
+    }, 'primary');
+    submit.disabled = !destination.options.length;
+    row.append(button('Abbrechen', 'remove', () => modal.close()), submit);
+    modal.append(el('h2', '', 'Verschieben'), el('p', '', item.title), destination, row);
+    modal.onclose = () => modal.remove();
+    root.append(modal); modal.showModal();
   }
   function deleteItem(item: ContainerView | WorksheetView, isContainer: boolean): void {
     if (!window.confirm(`„${item.title}“ löschen? ${isContainer ? 'Es können nur leere Ordner oder Hefte gelöscht werden.' : 'Dabei werden auch die gespeicherten Antworten dieses Blatts entfernt.'}`)) return;
@@ -223,65 +261,162 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     saveStatus.hidden = !view.openedId && view.save.state === 'idle' && !view.save.message;
     storageMessage.textContent = view.offline.ready ? view.offline.message : view.offline.message || 'Offline-Bereitschaft nicht bestätigt';
     storage.dataset.ready = String(view.offline.ready);
-    importInput.onchange = () => { const file = importInput.files?.[0]; if (file) void invoke(() => actions.importWorksheet(file)); importInput.value = ''; };
+    importInput.onchange = () => { const file = importInput.files?.[0]; const target = importTarget; importTarget = undefined;
+      if (file) void invoke(() => actions.importWorksheet(file, target)); importInput.value = ''; };
     backupInput.onchange = () => { const file = backupInput.files?.[0]; if (file) void invoke(() => actions.importBackup(file)); backupInput.value = ''; };
     for (const btn of [createButton, importButton, newFolderButton, backupIn, backupOut, createNotebook, createChapter]) btn.disabled = view.busy;
     for (const btn of [saveNow, workingCopy, pdf, sharePdf, close]) btn.disabled = view.busy || !view.openedId;
-    const selected = view.containers.find(c => c.id === view.selectedContainerId);
-    title.textContent = view.openedId ? view.openedTitle : selected?.title ?? 'Alle Arbeitsblätter';
-    crumb.textContent = selected ? `${selected.kind === 'notebook' ? 'Arbeitsheft' : 'Ordner'} · ${selected.title}` : 'Deine lokale Bibliothek';
+    const items = view.containers;
+    const selected = items.find(c => c.id === view.selectedContainerId);
+    const book = notebookOf(items, view.selectedContainerId);
+    const pages = [...view.worksheets].sort(chronological);
+    const loose = pages.filter(w => !notebookOf(items, w.containerId));
+    if (!view.busy && view.openedId && !book) looseMode = true;
+    if (!view.busy && (book || !loose.length)) looseMode = false;
+    const showingLoose = looseMode && !book;
+    const navigate = (id: string | null, free = false) => {
+      if (view.busy) return;
+      looseMode = free;
+      void invoke(() => actions.selectContainer(id));
+    };
+    const folderId = book ? book.parentId : selected?.id ?? null;
+    title.textContent = view.openedId ? view.openedTitle : book?.title ?? (showingLoose ? 'Lose Seiten' : selected?.title ?? 'Alle Arbeitshefte');
+    crumb.replaceChildren();
+    if (book && !view.openedId) {
+      const parent = items.find(c => c.id === book.parentId);
+      crumb.append(button(parent?.title ?? 'Alle Arbeitshefte', 'back', () => navigate(book.parentId), 'back-link'));
+    } else crumb.textContent = view.openedId ? book?.title ?? 'Lose Seiten' : 'Bibliothek';
     tree.replaceChildren(); mobileNav.replaceChildren();
-    const home = button('Alle Arbeitsblätter', 'home', () => invoke(() => actions.selectContainer(null)), `nav${selected ? '' : ' selected'}`);
-    tree.append(home); mobileNav.append(home.cloneNode(true));
-    (mobileNav.lastChild as HTMLButtonElement).onclick = () => { void invoke(() => actions.selectContainer(null)); };
-    for (const c of view.containers) {
-      const node = button(c.title, c.kind === 'notebook' ? 'notebook' : 'folder', () => invoke(() => actions.selectContainer(c.id)), `nav${selected?.id === c.id ? ' selected' : ''}`);
-      node.style.setProperty('--indent', c.parentId ? '28px' : '10px');
-      node.prepend(el('span', 'nav-icon', icon(c.kind === 'notebook' ? 'notebook' : 'folder')));
-      tree.append(node);
-      const mobile = button(c.title, c.kind === 'notebook' ? 'notebook' : 'folder', () => invoke(() => actions.selectContainer(c.id)), `nav${selected?.id === c.id ? ' selected' : ''}`);
-      mobileNav.append(mobile);
+    function nav(label: string, id: string | null, active: boolean, glyph: string, depth = 0, free = false) {
+      for (const host of [tree, mobileNav]) {
+        const node = button(label, glyph, () => navigate(id, free), active ? 'nav selected' : 'nav');
+        if (active) node.setAttribute('aria-current', 'page');
+        node.disabled = view.busy;
+        node.style.setProperty('--indent', (10 + Math.min(depth, 5) * 12) + 'px');
+        host.append(node);
+      }
     }
+    nav('Alle Arbeitshefte', null, !folderId && !showingLoose, 'home');
+    if (loose.length) nav('Lose Seiten', null, showingLoose, 'sheet', 0, true);
+    function folderNav(parent: string | null, depth: number) {
+      for (const folder of items.filter(c => c.kind === 'folder' && c.parentId === parent).sort(chronological)) {
+        nav(folder.title, folder.id, folder.id === folderId && !showingLoose, 'folder', depth);
+        folderNav(folder.id, depth + 1);
+      }
+    }
+    folderNav(null, 0);
+    const books = items.filter(c => c.kind === 'notebook' && (!selected || c.parentId === selected.id)).sort(chronological);
+    const count = (n: number) => n === 1 ? '1 Seite' : n + ' Seiten';
+    const tools = (item: ContainerView | WorksheetView) => {
+      const container = 'kind' in item;
+      const row = el('div', 'item-tools');
+      const control = (label: string, glyph: string, run: () => void) => {
+        const b = button(label, glyph, run, 'tool');
+        b.title = label; b.disabled = view.busy;
+        b.lastChild?.remove(); row.append(b);
+      };
+      control('Umbenennen', 'edit', () => editTitle(item, container));
+      control('Verschieben', 'move', () => moveItem(item, container));
+      if (!container) control('Kopie erstellen', 'add', () => void invoke(() => actions.copyWorksheet(item.id)));
+      control('Löschen', 'remove', () => deleteItem(item, container));
+      return row;
+    };
+    heading.replaceChildren(headingCopy);
     containersGrid.replaceChildren(); worksheetsGrid.replaceChildren();
-    const visibleContainers = view.containers.filter(c => c.parentId === view.selectedContainerId);
-    for (const c of visibleContainers) {
-      const card = el('article', 'card');
-      const top = el('div', 'card-top');
-      const cover = el('span', `cover ${c.kind === 'notebook' ? '' : 'folder'}`, icon(c.kind === 'notebook' ? 'notebook' : 'folder'));
-      const actionsBox = el('div', 'card-actions');
-      actionsBox.append(button('Umbenennen', 'edit', () => editTitle(c, true), 'mini'), button('Verschieben', 'move', () => moveItem(c, true), 'mini'), button('Löschen', 'remove', () => deleteItem(c, true), 'mini'));
-      top.append(cover, actionsBox);
-      const name = el('div', 'card-title', c.title);
-      const meta = el('div', 'card-meta', c.kind === 'notebook' ? 'Arbeitsheft' : selected?.kind === 'notebook' ? 'Kapitel' : 'Ordner');
-      card.append(top, name, meta);
-      card.addEventListener('dblclick', () => { void invoke(() => actions.selectContainer(c.id)); });
-      card.addEventListener('click', (event) => { if ((event.target as HTMLElement).closest('button')) return; void invoke(() => actions.selectContainer(c.id)); });
-      containersGrid.append(card);
+    containersGrid.hidden = !!book || showingLoose;
+    if (!book && !showingLoose) {
+      if (selected) heading.append(tools(selected));
+      for (const notebook of books) {
+        const card = el('article', 'book-card');
+        const open = button(notebook.title, 'notebook', () => navigate(notebook.id), 'book-open');
+        open.replaceChildren(el('span', 'book-label', 'Arbeitsheft'), el('strong', 'book-name', notebook.title));
+        const meta = el('div', 'book-bottom');
+        const total = pages.filter(w => notebookOf(items, w.containerId)?.id === notebook.id).length;
+        meta.append(el('span', 'card-meta', count(total)), tools(notebook));
+        card.append(open, meta); containersGrid.append(card);
+      }
+      containersGrid.append(createNotebook);
     }
-    const worksheets = view.worksheets.filter(w => w.containerId === view.selectedContainerId);
-    for (const w of worksheets) {
-      const card = el('article', 'card'); card.tabIndex = 0; card.setAttribute('role', 'group');
-      const top = el('div', 'card-top'); top.append(el('span', 'cover', icon('sheet')));
-      const actionsBox = el('div', 'card-actions');
-      actionsBox.append(button('Umbenennen', 'edit', () => editTitle(w, false), 'mini'), button('Verschieben', 'move', () => moveItem(w, false), 'mini'), button('Kopie erstellen', 'add', () => invoke(() => actions.copyWorksheet(w.id)), 'mini'), button('Löschen', 'remove', () => deleteItem(w, false), 'mini'));
-      top.append(actionsBox);
-      const name = el('div', 'card-title', w.title);
-      const meta = el('div', 'card-meta', `${statusLabel(w.status)} · zuletzt geändert ${new Date(w.updatedAt).toLocaleDateString('de-DE')}`);
-      const open = button('Öffnen', 'open', () => invoke(() => actions.openWorksheet(w.id)), 'quiet');
-      card.append(top, name, meta, open);
-      card.addEventListener('dblclick', () => { void invoke(() => actions.openWorksheet(w.id)); });
-      worksheetsGrid.append(card);
+    const pageRow = (w: WorksheetView, index: number) => {
+      const card = el('article', 'card page-row');
+      const open = button('Öffnen', 'open', () => invoke(() => actions.openWorksheet(w.id)), 'page-open');
+      const info = el('span', 'page-copy');
+      info.append(el('span', 'card-title', w.title), el('span', 'card-meta', statusLabel(w.status)));
+      open.replaceChildren(el('span', 'page-number', String(index).padStart(2, '0')), info);
+      open.disabled = view.busy;
+      card.append(open, tools(w));
+      return card;
+    };
+    if (showingLoose) {
+      loose.forEach((w, index) => worksheetsGrid.append(pageRow(w, index + 1)));
     }
-    const hasItems = visibleContainers.length + worksheets.length > 0;
-    empty.hidden = hasItems;
-    empty.replaceChildren();
-    if (!hasItems) {
-      empty.append(el('strong', '', selected ? 'Hier ist noch nichts abgelegt' : 'Deine Bibliothek ist bereit'), document.createTextNode(selected ? 'Lege ein Arbeitsblatt ab oder füge ein Kapitel hinzu.' : 'Öffne eine HTML-Datei oder erstelle ein Arbeitsheft. Deine Inhalte werden erst nach bestätigter lokaler Speicherung als gesichert angezeigt.'));
+    if (book) {
+      const chapters: ContainerView[] = [];
+      function collect(parent: string) {
+        for (const child of items.filter(c => c.kind === 'folder' && c.parentId === parent).sort(chapterOrder)) {
+          chapters.push(child); collect(child.id);
+        }
+      }
+      collect(book.id);
+      const groups = [book, ...chapters].map(section => ({ section, rows: pages.filter(w => w.containerId === section.id) }));
+      const total = groups.reduce((n, group) => n + group.rows.length, 0);
+      const summary = el('div', 'book-summary');
+      summary.append(el('span', 'card-meta', count(total) + ' · ' + chapters.length + ' Kapitel'));
+      const foldable = groups.filter(g => g.section !== book || g.rows.length);
+      const allClosed = foldable.every(g => collapsed.has(g.section.id));
+      if (chapters.length) summary.append(button(allClosed ? 'Alle ausklappen' : 'Alle einklappen', allClosed ? 'right' : 'down', () => {
+        for (const {section} of foldable) {
+          if (allClosed) collapsed.delete(section.id); else collapsed.add(section.id);
+        }
+        render(view);
+      }, 'quiet'));
+      summary.append(createChapter);
+      worksheetsGrid.append(summary);
+      let number = 0;
+      for (const {section, rows} of groups) {
+        const intro = section === book;
+        if (intro && !rows.length && chapters.length) continue;
+        const panel = el('section', 'chapter-panel');
+        const body = el('div', 'chapter-body');
+        const label = intro ? 'Ohne Kapitel' : section.title;
+        if (chapters.length) {
+          const head = el('div', 'chapter-head');
+          const closed = collapsed.has(section.id);
+          const fold = button(label, closed ? 'right' : 'down', () => {
+            if (closed) collapsed.delete(section.id); else collapsed.add(section.id);
+            render(view);
+            document.getElementById('fold-' + section.id)?.focus({ preventScroll: true });
+          }, 'chapter-toggle');
+          fold.id = 'fold-' + section.id; body.id = 'pages-' + section.id;
+          fold.setAttribute('aria-controls', body.id); fold.setAttribute('aria-expanded', String(!closed));
+          fold.append(el('span', 'card-meta', count(rows.length)));
+          head.append(fold); if (!intro) head.append(tools(section));
+          panel.append(head); body.hidden = closed;
+        }
+        for (const page of rows) {
+          const position = ++number;
+          const insert = button('Kapitel vor Seite ' + position + ' einfügen', 'add', () => {
+            const name = window.prompt('Neues Kapitel ab Seite ' + position + '. Alle folgenden Seiten bis zum nächsten Kapitel gehören dazu.\nKapitelname');
+            if (name?.trim()) void invoke(() => actions.splitChapter(name.trim(), section.id, page.id, {
+              containers: items, worksheets: pages
+            }));
+          }, 'chapter-insert');
+          insert.textContent = '+ Kapitel'; insert.disabled = view.busy;
+          body.append(insert, pageRow(page, position));
+        }
+        const add = button('Seite hinzufügen', 'add', () => {
+          importTarget = section.id;
+          importInput.click();
+        }, 'page-add');
+        add.disabled = view.busy; body.append(add);
+        panel.append(body); worksheetsGrid.append(panel);
+      }
     }
+    const editing = !!view.openedId && view.save.state !== 'error' && view.save.state !== 'conflict';
+    library.hidden = editing;
     runnerWrap.hidden = !view.openedId;
-    runnerLabel.textContent = view.openedTitle ? `Arbeitsblatt · ${view.openedTitle}` : 'Arbeitsblatt';
+    runnerLabel.textContent = view.openedTitle ? 'Arbeitsblatt · ' + view.openedTitle : 'Arbeitsblatt';
     runnerMount.hidden = !view.openedId;
-    refreshText.textContent = `${worksheets.length} ${worksheets.length === 1 ? 'Blatt' : 'Blätter'}`;
   }
   return { render, runnerMount, dispose() { root.replaceChildren(); } };
 }

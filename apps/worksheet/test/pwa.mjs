@@ -155,6 +155,7 @@ try {
       assert(response.fromServiceWorker()); assert.equal(response.status(), 200); assert.equal(response.headers()['content-type'], asset.type);
     }
     await page.goto(origin); await page.locator('.storage-card[data-ready="true"]').waitFor();
+    await page.getByRole('button', { name: 'Lose Seiten', exact: true }).click();
     await page.getByRole('button', { name: 'Öffnen', exact: true }).click();
     await page.locator('.status-line').filter({ hasText: 'Zuletzt lokal bestätigt:' }).waitFor();
     assert.equal(await page.frameLocator('iframe').locator('#text').inputValue(), 'Antwort vor fehlgeschlagenem PWA-Update');

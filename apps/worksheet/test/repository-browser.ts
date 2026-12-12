@@ -50,6 +50,43 @@ async function main() {
     check(copied.templateVersionId !== opened.template.id && copied.containerId !== folder && copied.headRevision === 0); same((await repo.read(copied.id)).revision.state, next);
     const bad = JSON.parse(json); bad.revisions[0].stateHash = '0'.repeat(64); await fails(() => repo.importBackup(new File([JSON.stringify(bad)], 'bad.json')), 'STATE_HASH'); check((await repo.list()).worksheets.length === 2);
   });
+  await run('chapter splits preserve order, reject stale membership, roll back and survive backup', async () => {
+    const folder = await repo.createContainer('folder', 'Mathe', null);
+    const book = await repo.createContainer('notebook', 'Klasse 8', folder);
+    const last = await repo.createContainer('folder', 'Ende', book);
+    const add = (name: string) => repo.create(new File([source], name + '.html'), book);
+    const first = await add('A');
+    const beforeAdd = await repo.list();
+    const second = await add('B');
+    await fails(() => repo.splitChapter('Stale', book, first, beforeAdd), 'SECTION_CHANGED');
+    const beforeMove = await repo.list();
+    await repo.editWorksheet(second, 0, { containerId: last });
+    await fails(() => repo.splitChapter('Stale', book, first, beforeMove), 'SECTION_CHANGED');
+    await repo.editWorksheet(second, 1, { containerId: book });
+    const snapshot = await repo.list();
+    const start = await repo.splitChapter('Start', book, first, snapshot);
+    await fails(() => repo.splitChapter('Stale', book, first, snapshot), 'SECTION_CHANGED');
+    const mid = await repo.splitChapter('Mitte', start, second, await repo.list());
+    const all = await repo.list();
+    same(all.containers.filter(c => c.parentId === book).sort((a,b) => a.chapterOrder! - b.chapterOrder!).map(c => c.id), [start, mid, last]);
+    same((await repo.read(first)).instance.containerId, start);
+    same((await repo.read(second)).instance.containerId, mid);
+    const json = await repo.exportBackup();
+    const bad = JSON.parse(json); bad.containers.find((c: any) => c.id === start).chapterOrder = -1;
+    await fails(() => repo.importBackup(new File([JSON.stringify(bad)], 'bad.json')), 'INVALID_DATA');
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+      if (this.name === 'instances') throw new DOMException('Synthetic quota', 'QuotaExceededError');
+      return Reflect.apply(put, this, args);
+    };
+    try { await fails(() => repo.splitChapter('Abort', start, first, all), 'QuotaExceededError'); }
+    finally { IDBObjectStore.prototype.put = put; }
+    same(await repo.list(), all);
+    await repo.importBackup(new File([json], 'backup.json'));
+    const restored = await repo.list();
+    same(restored.containers.filter(c => c.title === 'Mitte').map(c => c.chapterOrder), [1,1]);
+    for (const w of restored.worksheets.filter(w => w.title === 'B')) same(restored.containers.find(c => c.id === w.containerId)?.title, 'Mitte');
+  });
   repo?.close(); (globalThis as any).repositoryTestResult = results;
 }
 void main().catch(error => { repo?.close(); (globalThis as any).repositoryTestResult = [...results, { name: 'harness', result: 'fail', error: String(error) }]; });

@@ -1,3 +1,5 @@
+import { chapterOrder, chronological, notebookOf, sectionSignature } from './structure.ts';
+import type { SectionSnapshot } from '../types.ts';
 import { backupString, check, emptyState, fitTitle, imported, initialInstance, initialRevision, now, parseBackup, recordBytes, templateBytes, stateHash, title, uuid, validateContainer, validateInstance, validateRecords, validateRevision, validateState, validateTemplate, validateTree } from './model.ts';
 import type { ContainerKind, ContainerRecord, InstanceRecord, Records, RevisionRecord, State, TemplateRecord, Field } from './model.ts';
 import { unpackInteractive } from './interactive-state.ts';
@@ -114,10 +116,51 @@ export class Repository {
       const all: ContainerRecord[] = await request(tx.objectStore('containers').getAll()); check(all.filter(x => x.kind === kind).length < (kind === 'notebook' ? 64 : 256), 'LIBRARY_LIMIT'); validateTree([...all, container]); await capacity(tx, 0, 0, recordBytes(container)); tx.objectStore('containers').add(container);
     }); this.changed(); return container.id;
   }
+  async splitChapter(value: string, section: string, before: string, snapshot: SectionSnapshot) {
+    const expected = sectionSignature(snapshot, section);
+    const id = uuid(), time = now(), label = title(value);
+    await transaction(this.db, ['containers', 'instances', 'meta'], 'readwrite', async tx => {
+      const folders = tx.objectStore('containers'), sheets = tx.objectStore('instances');
+      const containers: ContainerRecord[] = await request(folders.getAll());
+      const worksheets: InstanceRecord[] = await request(sheets.getAll());
+      validateTree(containers); worksheets.forEach(validateInstance);
+      const source = containers.find(c => c.id === section);
+      check(source && notebookOf(containers, section) && expected && expected === sectionSignature({ containers, worksheets }, section), 'SECTION_CHANGED');
+      check(containers.filter(c => c.kind === 'folder').length < 256, 'LIBRARY_LIMIT');
+      const parentId = source.kind === 'notebook' ? section : source.parentId;
+      const siblings = containers.filter(c => c.parentId === parentId && c.kind === 'folder').sort(chapterOrder);
+      const pages = worksheets.filter(w => w.containerId === section).sort(chronological);
+      const index = pages.findIndex(w => w.id === before);
+      check(index >= 0, 'SECTION_CHANGED');
+      const chapter: ContainerRecord = { id, schemaVersion: 1, kind: 'folder', parentId, title: label, createdAt: time, updatedAt: time, metadataRevision: 0 };
+      siblings.splice(source.kind === 'notebook' ? 0 : siblings.indexOf(source) + 1, 0, chapter);
+      const changes = new Map<string, ContainerRecord>();
+      let delta = 0;
+      siblings.forEach((item, position) => {
+        if (item.chapterOrder === position) return;
+        const next = { ...item, chapterOrder: position, updatedAt: time, metadataRevision: item === chapter ? 0 : item.metadataRevision + 1 };
+        changes.set(item.id, next);
+        delta += recordBytes(next) - (item === chapter ? 0 : recordBytes(item));
+      });
+      validateTree([...containers.map(c => changes.get(c.id) ?? c), changes.get(id)!]);
+      const moved = pages.slice(index).map(w => {
+        const next = { ...w, containerId: id, metadataRevision: w.metadataRevision + 1, updatedAt: time };
+        validateInstance(next); delta += recordBytes(next) - recordBytes(w); return next;
+      });
+      await capacity(tx, 0, 0, delta);
+      for (const item of changes.values()) {
+        if (item.id === id) folders.add(item); else folders.put(item);
+      }
+      for (const page of moved) sheets.put(page);
+    });
+    this.changed(); return id;
+  }
   async editContainer(id: string, expected: number, patch: { title?: string; parentId?: string | null }) {
     await transaction(this.db, ['containers', 'meta'], 'readwrite', async tx => {
       const all: ContainerRecord[] = await request(tx.objectStore('containers').getAll()), current = all.find(x => x.id === id); check(current, 'NOT_FOUND'); check(current.metadataRevision === expected, 'CONFLICT');
-      const next = { ...current, ...patch, metadataRevision: expected + 1, updatedAt: now() }; validateContainer(next); validateTree(all.map(x => x.id === id ? next : x)); await capacity(tx, 0, 0, recordBytes(next) - recordBytes(current)); tx.objectStore('containers').put(next);
+      const next = { ...current, ...patch, metadataRevision: expected + 1, updatedAt: now() };
+      if (next.parentId !== current.parentId) delete next.chapterOrder;
+      validateContainer(next); validateTree(all.map(x => x.id === id ? next : x)); await capacity(tx, 0, 0, recordBytes(next) - recordBytes(current)); tx.objectStore('containers').put(next);
     }); this.changed();
   }
   async deleteContainer(id: string, expected: number) {

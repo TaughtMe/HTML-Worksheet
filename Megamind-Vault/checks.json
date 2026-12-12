@@ -32,6 +32,11 @@
   [
     "node",
     "tools/megamind/project-check.mjs",
+    "test:app:books"
+  ],
+  [
+    "node",
+    "tools/megamind/project-check.mjs",
     "test:app:workflow"
   ],
   [

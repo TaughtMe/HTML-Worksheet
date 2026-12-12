@@ -241,6 +241,7 @@ try {
     await restoredPage.goto(host.origin);
     await restoredPage.locator('.storage-card[data-ready="true"]').waitFor();
     await restoredPage.getByLabel('Sicherungsdatei auswählen').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: freshBackup.bytes });
+    await restoredPage.getByRole('button', { name: 'Lose Seiten', exact: true }).click();
     await restoredPage.locator('article.card').filter({ has: restoredPage.locator('.card-title', { hasText: /^Interaktiv$/ }) }).first().getByRole('button', { name: 'Öffnen', exact: true }).click();
     await restoredPage.locator('.status-line').filter({ hasText: 'Zuletzt lokal bestätigt:' }).waitFor();
     assert.equal(await restoredPage.frameLocator('iframe').locator('#number').innerText(), '2');
@@ -386,6 +387,7 @@ try {
   const response = persistent ? await page.goto(host.origin) : await page.reload();
   if (engine === chromium) assert(response.fromServiceWorker());
   await page.locator('.storage-card[data-ready="true"]').waitFor();
+  await page.getByRole('button', { name: 'Lose Seiten', exact: true }).click();
   await open('Interaktiv');
   assert.equal(await frame().locator('#number').innerText(), '2');
   await frame().locator('#add').click(); await close(); await open('Interaktiv');

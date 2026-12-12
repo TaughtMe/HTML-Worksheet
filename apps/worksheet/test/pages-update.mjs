@@ -58,7 +58,8 @@ try {
   const offline = await page.goto(origin);
   assert(offline.fromServiceWorker());
   assert.equal(await version(), newVersion);
-  await page.getByRole('button', { name: 'Öffnen', exact: true }).click();
+  await page.getByRole('button', { name: 'Lose Seiten', exact: true }).click();
+    await page.getByRole('button', { name: 'Öffnen', exact: true }).click();
   await page.locator('.status-line').filter({ hasText: 'Zuletzt lokal bestätigt:' }).waitFor();
   assert.equal(await page.frameLocator('iframe').locator('#text').inputValue(), 'Vor dem Update');
   console.log('PASS Pages UI, update with open worksheet, offline reload and saved answer', oldVersion, newVersion);

@@ -1,6 +1,6 @@
 {
   "name": "html-worksheet-security-lab",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "engines": {
@@ -19,6 +19,7 @@
     "test:app:interactive": "node apps/worksheet/test/interactive.mjs",
     "test:app:interactive:webkit": "node apps/worksheet/test/interactive.mjs --webkit",
     "test:app:interactive:webkit:persistent": "node apps/worksheet/test/interactive.mjs --webkit --persistent",
+    "test:app:books": "node apps/worksheet/test/mobile-navigation.mjs",
     "test:app:repository": "node apps/worksheet/test/repository.mjs",
     "test:app": "node apps/worksheet/test/functional.mjs",
     "test:app:workflow": "node apps/worksheet/test/workflow.mjs",

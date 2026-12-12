@@ -110,7 +110,7 @@ try {
     page = context.pages()[0]; const response = await page.goto(origin); if (engine === 'chromium') assert(response.fromServiceWorker()); await ready(page);
     if (engine === 'chromium') assert(offlineProof.responses.some(item => item.url === origin + '/app.js' && item.fromServiceWorker));
     assert.notEqual(await page.locator('script[nonce]').evaluate(x => x.nonce), initialNonce);
-    await page.getByRole('button', { name: 'Kapitel 1', exact: true }).first().click(); await openCard(page, 'Fixture A');
+    await page.getByRole('button', { name: 'Mein Heft', exact: true }).first().click(); await openCard(page, 'Fixture A');
     const frame = page.frameLocator('iframe'); assert.equal(await frame.locator('#text').inputValue(), initialState.fields.at(-1).value); assert.equal(await frame.locator('#area').inputValue(), notes); assert(await frame.locator('#check').isChecked()); assert(await frame.locator('#r2').isChecked()); assert.equal(await frame.locator('#one').inputValue(), 'b'); assert.deepEqual(await frame.locator('#many').evaluate(x => [...x.selectedOptions].map(o => o.value)), ['a', 'b']);
     await frame.locator('#text').fill('Nach Neustart offline'); lastPdf = await pdf(page, 'offline-answers.pdf', ['Nach Neustart offline', 'Antwortzeile 179:', 'Frage: Was wurde bearbeitet?']);
     const data = await library(page), head = data.instances.find(x => x.id === firstId).headRevision; assert(head >= 2); assert(data.revisions.some(x => x.instanceId === firstId && x.revision === head - 1));
@@ -118,7 +118,7 @@ try {
     if (engine === 'chromium') assert(offlineProof.responses.every(item => item.fromServiceWorker), 'Unexpected network response while the server is stopped');
   });
   await stage(functionalStages[2], async () => {
-    const other = await context.newPage(); await other.goto(origin); await ready(other); await other.getByRole('button', { name: 'Kapitel 1', exact: true }).first().click(); await openCard(other, 'Fixture A');
+    const other = await context.newPage(); await other.goto(origin); await ready(other); await other.getByRole('button', { name: 'Mein Heft', exact: true }).first().click(); await openCard(other, 'Fixture A');
     await page.frameLocator('iframe').locator('#text').fill('Gewinner im ersten Tab'); await save(page);
     await other.frameLocator('iframe').locator('#text').fill('Ungesicherter zweiter Tab'); await other.locator('.status-line[data-kind="error"]').waitFor(); await other.locator('iframe').waitFor({ state: 'detached' });
     const before = await library(page), original = before.instances.find(x => x.id === firstId); assert.equal(before.revisions.find(x => x.instanceId === firstId && x.revision === original.headRevision).state.fields.at(-1).value, 'Gewinner im ersten Tab');
@@ -135,7 +135,9 @@ try {
   await stage(functionalStages[4], async () => {
     const [backup] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Sicherung exportieren', exact: true }).click()]); const path = join(output, 'backup.json'); await backup.saveAs(path);
     const data = JSON.parse(await readFile(path, 'utf8')); assert.equal(data.format, 'html-worksheet-backup'); const previous = await library(page);
-    await importWorksheet(page, path, 'Sicherung importieren'); await page.waitForFunction(count => document.querySelectorAll('nav.tree button').length >= count, previous.containers.length * 2 + 1);
+    await importWorksheet(page, path, 'Sicherung importieren'); await page.waitForFunction(() => !document.querySelector('button[aria-label="Sicherung importieren"]').disabled);
+    await close(page); await page.getByRole('navigation', { name: 'Ordner und Arbeitshefte' }).getByRole('button', { name: 'Alle Arbeitshefte' }).click();
+    await page.waitForFunction(count => document.querySelectorAll('.book-open').length === count, previous.containers.filter(c => c.kind === 'notebook').length * 2);
     const after = await library(page); assert.equal(after.instances.length, previous.instances.length * 2); assert.equal(after.containers.length, previous.containers.length * 2); assert(previous.instances.every(x => after.instances.some(y => y.id === x.id && y.headRevision === x.headRevision)));
   });
 } catch (error) { failure = String(error); results.push({ name: 'functional flow', result: 'fail', error: failure }); console.log('FAIL', failure); if (context) { const p = context.pages()[0]; if (p) { observations.failureStartup = await startupDiagnostics(p).catch(error => ({ error: String(error) })); await p.screenshot({ path: join(output, 'failure.png'), fullPage: true }).catch(() => {}); await writeFile(join(output, 'failure-dom.html'), await p.content().catch(() => 'unavailable')); } } }

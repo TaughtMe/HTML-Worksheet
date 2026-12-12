@@ -10,6 +10,15 @@ npm run start:app
 
 Die App öffnet auf `http://127.0.0.1:4174`. Service Worker benötigen HTTPS oder localhost. Es gibt keine CDN-Abhängigkeit und kein Serverkonto. Für einen ersten Versuch eignet sich [demo-strict-fields.html](../../tests/fixtures/demo-strict-fields.html).
 
+## Hefte und Kapitel
+
+- **Alle Arbeitshefte** zeigt alle vorhandenen Hefte, auch die aus Ordnern. Die App hat keinen separaten Archivstatus für Hefte. Ein Ordner zeigt seine direkt zugeordneten Hefte. Auf schmalen Bildschirmen stehen Ordner und Navigation oben.
+- **+ Arbeitsheft** legt im ausgewählten Ordner ein Heft an und öffnet es. Die Kachel bleibt auch neben vorhandenen Heften sichtbar.
+- **Lose Seiten** erscheint bei Blättern außerhalb von Heften. Über den Doppelpfeil lässt sich eine Seite in ein Heft oder Kapitel verschieben. Vorhandene Antworten bleiben dabei am Blatt.
+- **Seite hinzufügen** importiert eine HTML-Datei in den jeweiligen Abschnitt. Seiten werden je Abschnitt nach Erstellungszeit sortiert. **Kapitel hinzufügen** beginnt am Heftende ein leeres Kapitel. **+ Kapitel** unmittelbar vor einer Seite trennt dort den Abschnitt. Alle folgenden Seiten dieses Abschnitts gehören zum neuen Kapitel. Die bisherigen Antworten werden dabei weder kopiert noch neu geschrieben.
+- **Alle einklappen** lässt die Abschnittsüberschriften stehen. Auch der Bereich **Ohne Kapitel** ist einklappbar. Der Klappzustand gilt bis zum Neuladen der App.
+- Vor der Umstellung angelegte Hefte und Ordner bleiben lesbar. Ordner innerhalb eines Hefts erscheinen als Kapitel. Beim Aufteilen speichert die App die Reihenfolge der Geschwisterkapitel im optionalen Feld `chapterOrder`. Unnummerierte Kapitel folgen chronologisch. Die neue App liest alte Sicherungen, ältere Versionen mit strenger Feldprüfung können neue Sicherungen mit `chapterOrder` ablehnen. Für einen Import mindestens V.0.1.2 verwenden. Sicherungsexport und -import stehen am unteren Rand.
+
 ## Arbeitsblätter erstellen
 
 Mit **Erstellen** öffnet sich die lokale Vorbereitung für einen KI-Chat. Thema, Lerngruppe, Lernziel und Aufgabentypen sind optional. **Prompt kopieren** übernimmt den vollständigen Auftrag inklusive technischer Grenzen. Wenn der Browser die Zwischenablage sperrt, den markierten Text manuell kopieren. Erst beim Einfügen in einen externen Dienst verlassen die Angaben die App. Nur erfundene Beispiele verwenden. Die heruntergeladene HTML-Datei über **Blatt öffnen** importieren und vor dem Unterricht Lösungen sowie Wiederöffnen prüfen.

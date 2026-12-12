@@ -2,6 +2,8 @@
 export type ContainerKind = 'folder' | 'notebook';
 export type WorksheetStatus = 'draft' | 'in-progress' | 'completed';
 export interface ContainerView {
+  createdAt: string;
+  chapterOrder?: number;
   id: string;
   kind: ContainerKind;
   parentId: string | null;
@@ -9,6 +11,7 @@ export interface ContainerView {
   metadataRevision: number;
 }
 export interface WorksheetView {
+  createdAt: string;
   id: string;
   templateVersionId: string;
   containerId: string | null;
@@ -35,8 +38,9 @@ export interface AppActions {
   checkUpdate(): Promise<void>;
   selectContainer(id: string | null): Promise<void>;
   openWorksheet(id: string): Promise<void>;
-  importWorksheet(file: File): Promise<void>;
+  importWorksheet(file: File, target?: string): Promise<void>;
   createContainer(kind: ContainerKind, title: string, parentId: string | null): Promise<void>;
+  splitChapter(title: string, section: string, before: string, snapshot: SectionSnapshot): Promise<void>;
   renameContainer(id: string, title: string, metadataRevision: number): Promise<void>;
   moveContainer(id: string, parentId: string | null, metadataRevision: number): Promise<void>;
   deleteContainer(id: string, metadataRevision: number): Promise<void>;
@@ -56,4 +60,9 @@ export interface MountedUi {
   /** Stable node: render must never replace, detach or clear this element. */
   runnerMount: HTMLElement;
   dispose(): void;
+}
+
+export interface SectionSnapshot {
+  containers: ContainerView[];
+  worksheets: WorksheetView[];
 }

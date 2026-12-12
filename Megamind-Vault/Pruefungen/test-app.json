@@ -1,8 +1,8 @@
 {
   "script": "test:app",
   "command": "node apps/worksheet/test/functional.mjs",
-  "start": "2026-12-12T11:36:19.097Z",
-  "end": "2026-12-12T11:36:27.815Z",
+  "start": "2026-12-12T12:24:10.676Z",
+  "end": "2026-12-12T12:24:19.332Z",
   "node": "v24.23.0",
   "exitCode": 0,
   "stdout": "PASS UI hierarchy, strict import, every field kind, real snapshot and PDF download\nPASS persistent browser profile restarts offline, restores all fields and continues with real PDF\nPASS real second tab conflicts without overwrite and preserves candidate as independent working copy\nPASS real UI storage failure keeps confirmed state and recovers bounded RAM candidate\nPASS actual backup download and merge as new copies retains structure and confirmed answers\n",

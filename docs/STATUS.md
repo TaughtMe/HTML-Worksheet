@@ -2,6 +2,15 @@ Stand: 12. Dezember 2026 (Europe/Berlin)
 
 # Entwicklungsstand
 
+## V.0.1.2 · Ordner, Hefte und Kapitel
+
+Auftrag `29f613c39d59480298113501775a361b`, Implementierung `27b177e`, Prüfstand `2da519d`. Am 12. Dezember 2026 bestanden alle 17 [Projektbefehle](../Megamind-Vault/checks.json) einschließlich der neuen mobilen Navigation und der Original-Kreis-Werkstatt. Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0. [Prüfprotokolle](../Megamind-Vault/Pruefungen/) und [Bedienung und Formatgrenzen](../apps/worksheet/README.md#hefte-und-kapitel).
+
+- `npm run test:app:books` prüft leere Kachel, Ordnerfilter, zwei Teilungen, auf- und zugeklappte Kapitel, Seitenfolge nach Reload und Anzeige bei 390, 820 und 1280 px. In beiden Browsern separat mit synthetischen Daten geprüft, dass eine lose Seite nach dem Verschieben in ein Kapitel ihre Antwort behält.
+- `npm run test:app:repository` prüft unter anderem konkurrierende Änderungen an Seiten und Kapiteln, Transaktionsabbruch, Sicherungsimport und ungültige Ordnungswerte. Der separate Sol-Review von Speicherung und Navigation fand keine kritischen Blocker. Die Sortierung verwendet einen fortlaufend nummerierten Bereich und anschließend chronologisch angefügte Kapitel.
+- Der erste Offline-State-Lauf scheiterte beim Anklicken eines Optionsfelds. Der Test scrollt nun wie der funktionale Test zuerst den Frame und dann das Feld in den sichtbaren Bereich. Klick und Prüfung des gespeicherten Werts blieben unverändert. Einzeltest und vollständiger Folgelauf bestanden.
+- Der Klappzustand gilt bis zum Neuladen. Kein Test auf einem physischen iPad, keine menschliche Sicherheitsabnahme. Bei neuen Sicherungen mit Kapitelreihenfolge mindestens V.0.1.2 einsetzen.
+
 ## V.0.1.1 · Arbeitsblätter erstellen
 
 Am 12. Dezember 2026 bestanden auf `65e0444` alle 16 [Projektprüfungen](../Megamind-Vault/checks.json) mit gesetztem `WORKSHEET_HTML` für die Kreis-Werkstatt. [Prüfprotokolle](../Megamind-Vault/Pruefungen/). Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0. Auftrag `c510df08dfbd4aabae2c424c5e2ef75c`.

@@ -39,7 +39,7 @@ try {
     await page.getByRole('button', { name: 'Arbeitskopie anlegen', exact: true }).click(); await saved(page); assert.equal(await page.frameLocator('iframe').locator('#answer').inputValue(), 'Letzte mögliche Eingabe');
   });
   await stage('foreign deletion including template GC still permits atomic rescue from bound source and candidate', async () => {
-    other = await context.newPage(); await other.goto(origin); await ready(other);
+    other = await context.newPage(); await other.goto(origin); await ready(other); await other.getByRole('button', { name: 'Lose Seiten', exact: true }).click();
     for (const title of ['Guard', 'Guard Kopie']) {
       const card = other.locator('article.card').filter({ has: other.locator('.card-title', { hasText: new RegExp('^' + title + '$') }) }); other.once('dialog', dialog => dialog.accept()); await card.getByRole('button', { name: 'Löschen', exact: true }).click(); await card.waitFor({ state: 'detached' });
     }

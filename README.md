@@ -16,6 +16,10 @@ npm run start:app
 
 Öffne anschließend <http://127.0.0.1:4174>. Diese Adresse funktioniert nur auf dem Rechner, auf dem der Server läuft. Für iPads benötigt die App eine erreichbare HTTPS-Adresse. Das Cloudflare-Pages-Build liegt unter `apps/worksheet/dist/pages`.
 
+## Hefte organisieren
+
+Links über **+ Ordner** einen Ordner anlegen, rechts über **+ Arbeitsheft** ein Heft erstellen. Im geöffneten Heft fügt **Seite hinzufügen** ein HTML-Blatt in den jeweiligen Abschnitt ein. **+ Kapitel** vor einer Seite verschiebt sie und die folgenden Seiten bis zum nächsten Kapitel in einen neuen Abschnitt. Die Kapitelüberschrift klappt diesen Abschnitt auf oder zu. [Navigation und Sicherungen](apps/worksheet/README.md#hefte-und-kapitel).
+
 ## Ausprobieren und vorbereiten
 
 Über **Erstellen** kannst du einen [Startprompt vorbereiten](apps/worksheet/README.md#arbeitsblätter-erstellen), das Prozentlabor direkt ausprobieren oder als HTML-Vorlage herunterladen. Unten zeigt die App die Versionsnummer. Ein Klick darauf zeigt die technische Buildnummer.
