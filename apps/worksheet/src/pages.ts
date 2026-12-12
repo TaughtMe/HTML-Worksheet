@@ -13,7 +13,9 @@ export function worksheetPages(refresh: () => void) {
   if (candidates.some(el => el.parentElement !== parent || el.hasAttribute('data-reader-away'))) return;
   const station = tasks && parent.matches('#tasks[role=tabpanel]') && !!document.querySelector('#app #tabs + *') && !!document.querySelector('#mast.mast');
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync('html{overscroll-behavior-x:none}[data-reader-away]{display:none!important}' + (station ? `
+  const conceal = new CSSStyleSheet();
+  conceal.replaceSync('[data-reader-away]{display:none!important}');
+  sheet.replaceSync('html{overscroll-behavior-x:none}' + (station ? `
     body:has(#tasks>[data-reader-away]) #mast.mast{display:none}
     #app:has(#tasks>[data-reader-away]) .tabs{margin:8px 0}
     #app:has(#tasks>[data-reader-away]) .shead h2{font-size:1.45rem}
@@ -23,9 +25,10 @@ export function worksheetPages(refresh: () => void) {
       #tasks:has(>[data-reader-away]) .step{padding:8px}
       #tasks:has(>[data-reader-away]) .opts{grid-template-columns:repeat(2,minmax(0,1fr))}
       #tasks:has(>[data-reader-away]) .steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-      #tasks:has(>[data-reader-away]) .step:has(.zone,svg,canvas,.order){grid-column:1/-1}
+      #tasks:has(>[data-reader-away]) .step:has(.zone,svg:not(.hsfig),canvas,.order){grid-column:1/-1}
+      #tasks:has(>[data-reader-away]) .step .hsfig{display:block;width:244px;max-width:100%;margin-inline:auto}
     }` : ''));
-  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet, conceal];
   const controller = new AbortController();
   const options = { passive: true, signal: controller.signal };
   let index = 0;
@@ -68,14 +71,41 @@ export function worksheetPages(refresh: () => void) {
   const resume = candidates.findIndex(el => el.hasAttribute('data-worksheet-start'));
   const lock = firstLock();
   show(Math.min(Math.max(1, resume + 1), lock < 0 ? candidates.length : lock + 1));
+  // One scale per group and layout width. Measure the common header/footer
+  // once, then reserve space for the tallest page, never the entire stack.
+  let baseline: { viewport: number; height: number; width: number } | undefined;
+  // The station template uses a card for every task. Match the paper edge
+  // as well as the zoom without imposing a fixed height on other templates.
+  const cardRule = station ? sheet.cssRules[sheet.insertRule('#tasks:has(>[data-reader-away]) > .task {}')] as CSSStyleRule : null;
+  function size(activeHeight: number) {
+    if (!index) return;
+    if (baseline?.viewport === innerWidth) return baseline;
+    const outerHeight = (el: HTMLElement) => {
+      const css = getComputedStyle(el);
+      return el.getBoundingClientRect().height + (parseFloat(css.marginTop) || 0) + (parseFloat(css.marginBottom) || 0);
+    };
+    const active = outerHeight(candidates[index - 1]);
+    cardRule?.style.removeProperty('min-height');
+    conceal.disabled = true;
+    try {
+      const tallest = Math.max(cardRule ? 0 : active, ...candidates.map(outerHeight));
+      if (cardRule) cardRule.style.minHeight = Math.ceil(tallest) + 'px';
+      baseline = {
+        viewport: innerWidth,
+        height: activeHeight + (cardRule ? Math.ceil(tallest) : tallest) - active,
+        width: Math.max(innerWidth, document.documentElement.scrollWidth)
+      };
+      return baseline;
+    } finally { conceal.disabled = false; }
+  }
   function dispose() {
     controller.abort();
-    sheet.disabled = true;
+    sheet.disabled = conceal.disabled = true;
     candidates.forEach(el => el.removeAttribute('data-reader-away'));
-    document.adoptedStyleSheets = document.adoptedStyleSheets.filter(s => s !== sheet);
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter(s => s !== sheet && s !== conceal);
   }
   return {
-    show, dispose, get index() { return index; }, count: candidates.length,
+    show, dispose, size, get index() { return index; }, count: candidates.length,
     get gate() {
       const locked = firstLock();
       return locked < 0 ? 'free' : index === locked + 1 ? 'locked' : 'guided';
@@ -88,8 +118,8 @@ export function worksheetPages(refresh: () => void) {
     intact: () => parent.isConnected && candidates.every(el => el.parentElement === parent)
       && (!tasks || parent.querySelectorAll(':scope > .task:not([hidden])').length === candidates.length),
     report() {
-      sheet.disabled = true;
-      try { return document.body.innerText; } finally { sheet.disabled = false; }
+      conceal.disabled = true;
+      try { return document.body.innerText; } finally { conceal.disabled = false; }
     }
   };
 }

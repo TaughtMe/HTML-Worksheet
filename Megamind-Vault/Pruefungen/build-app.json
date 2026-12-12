@@ -1,10 +1,10 @@
 {
   "script": "build:app",
   "command": "node apps/worksheet/build.mjs",
-  "start": "2026-12-12T17:04:28.575Z",
-  "end": "2026-12-12T17:04:29.037Z",
+  "start": "2026-12-12T17:20:12.673Z",
+  "end": "2026-12-12T17:20:13.087Z",
   "node": "v24.23.0",
   "exitCode": 0,
-  "stdout": "Worksheet build 20261212.170428.954\n",
+  "stdout": "Worksheet build 20261212.172013.011\n",
   "stderr": ""
 }

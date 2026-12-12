@@ -1,8 +1,8 @@
 {
   "script": "test:app:interactive:webkit:persistent",
   "command": "node apps/worksheet/test/interactive.mjs --webkit --persistent",
-  "start": "2026-12-12T17:06:07.672Z",
-  "end": "2026-12-12T17:07:04.075Z",
+  "start": "2026-12-12T17:21:47.087Z",
+  "end": "2026-12-12T17:22:43.558Z",
   "node": "v24.23.0",
   "exitCode": 0,
   "stdout": "PASS generic import, CSS/root attributes, isolated parent/network, localStorage, copy and backup\nPASS plain duplicate/dynamic controls and recoverable state limit\nPASS interactive semantic PDF content\nPASS creator and interactive Prozentlabor\nPASS Kreis-Werkstatt 10 stations, answer checking, completion restoration, forms laboratory and PDF\nPASS offline reopening with the server stopped webkit 26.5\n",

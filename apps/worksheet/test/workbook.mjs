@@ -79,6 +79,29 @@ try {
         await next.click();
         await at('2 / 4');
         assert(await frame.locator('.task').nth(1).isVisible());
+        await page.setViewportSize({ width: 2560, height: 1250 });
+        await click('Ganze Seite einpassen');
+        await next.click();
+        await at('3 / 4');
+        await page.waitForTimeout(650);
+        const dimensions = () => frame.locator('.task:visible').evaluate(el => [el.offsetWidth, el.offsetHeight]);
+        const third = await dimensions();
+        const scale = await page.locator('.zoom-fit').innerText();
+        await next.click();
+        await at('4 / 4');
+        assert.equal(await page.locator('.zoom-fit').innerText(), scale);
+        assert.deepEqual(await dimensions(), third);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForFunction(() => parseInt(document.querySelector('.zoom-fit')?.textContent) < 60);
+        await page.setViewportSize({ width: 2560, height: 1250 });
+        await page.waitForFunction(text => document.querySelector('.zoom-fit')?.textContent === text, scale);
+        await page.waitForTimeout(650);
+        assert.deepEqual(await dimensions(), third);
+        assert(await frame.locator('.task:visible .hsfig').evaluateAll(nodes => nodes.length === 3
+          && nodes.every(n => n.getBoundingClientRect().width > 100)
+          && nodes[1].getBoundingClientRect().left > nodes[0].getBoundingClientRect().right));
+        await click('Weitere Aktionen');
+        await click('An Breite anpassen');
         await frame.locator('#tabs button').nth(1).click();
         await at('1 / 3');
         await frame.locator('[data-act="home"]').click();

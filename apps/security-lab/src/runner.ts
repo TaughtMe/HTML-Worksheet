@@ -59,8 +59,10 @@ function measureSheet() {
     if (lastFrameHeight && ((innerHeight > lastFrameHeight && height > innerHeight && height > lastHeight
         && height - lastHeight <= 2 * (innerHeight - lastFrameHeight) + 1)
       || (lastFrameHeight === innerHeight && raw === lastRaw))) height = lastHeight;
+    const group = pages?.size(height);
+    if (group) height = bound(group.height);
     const overflow = root.scrollWidth > innerWidth;
-    const width = retryWidth && !overflow ? 1 : bound(Math.max(innerWidth, root.scrollWidth));
+    const width = group ? bound(group.width) : retryWidth && !overflow ? 1 : bound(Math.max(innerWidth, root.scrollWidth));
     const index = pages?.index ?? 0, count = pages?.count ?? 0;
     const gate = pages?.gate ?? 'free';
     const single = index > 0 || document.querySelectorAll('[data-worksheet-page], .page, .a4, .sheet').length === 1;

@@ -2,6 +2,14 @@ Stand: 12. Dezember 2026 (Europe/Berlin)
 
 # Entwicklungsstand
 
+## V.0.1.6 – Einheitlicher Maßstab beim Blättern
+
+Auftrag `f0fbe3041eb24793bbc7944bdcc41003`, Implementierung `ee9e399`, lokaler Build `20261212.172013.011`. [Bedienung](../apps/worksheet/README.md#mehrseitige-html-blätter), [Projektbefehle](../Megamind-Vault/checks.json), [Prüfprotokolle](../Megamind-Vault/Pruefungen/). Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0.
+
+- Alle 18 Befehle bestanden. Sol-Planreview und Code-Review einschließlich Korrektur der Mindesthöhe beim Breitenwechsel ohne offene kritische Blocker. Die Berechnung verwendet die größte Einzelhöhe je Gruppe und Fensterbreite. Während der synchronen Messung bleiben die Layoutregeln aktiv.
+- `npm run test:app:viewport` prüft 440 und 1123 Pixel hohe Seiten bei gleicher Skalierung, Erhalt des manuellen Zooms und die Aufgaben „Der Brunnen“ und „Linien im Kreis“ bei 2560 × 1250 sowie nach einem Wechsel auf 390 × 844 und zurück. Die ersten beiden der drei Kreisdiagramme stehen bei ausreichendem Platz nebeneinander.
+- Zusätzlich `node apps/worksheet/test/subjects.mjs` in Chromium und WebKit bestanden. Ein nachträglich ausgeklappter Hinweis ließ den Zoom in Chromium bei 72 % und erlaubte vertikales Scrollen. Kein physischer Tablet-Test und keine unabhängige menschliche Sicherheitsabnahme. Ein neuer Abschnitt kann einen eigenen Maßstab erhalten.
+
 ## V.0.1.5 – Aufgabenansicht und geführtes Kreis-Heft
 
 Auftrag `b31030f9b9fc4bf485f4de00c10d7591`, Implementierung `2b7227b`, lokaler Build `20261212.170428.954`. [Bedienung](../apps/worksheet/README.md#geführtes-arbeiten), [Projektbefehle](../Megamind-Vault/checks.json), [Prüfprotokolle](../Megamind-Vault/Pruefungen/). Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0.

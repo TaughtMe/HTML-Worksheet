@@ -75,8 +75,8 @@ export function sheetViewport(viewport: HTMLElement, mount: HTMLElement, fit: HT
       next.onclick = () => turn(index + 1);
       if (current !== index) {
         if (index) remembered = index;
+        if ((!current || !index) && mode !== 'width') mode = 'auto';
         current = index;
-        if (mode !== 'width') mode = 'auto';
         viewport.scrollLeft = 0;
       }
       contentHeight = height; contentWidth = width; single = isSingle;

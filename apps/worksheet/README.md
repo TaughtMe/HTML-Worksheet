@@ -31,6 +31,8 @@ Die App erkennt beim Öffnen 2 bis 200 sichtbare Seitenelemente mit demselben di
 
 Auch die Klassen `.page`, `.a4`, `.sheet`, `.worksheet-page` und `.print-page` werden erkannt. Verschachtelte Marker ergeben keine zusätzlichen Seiten. Bei unmarkiertem Fließtext, versteckten Registern oder bloßen Druckumbrüchen ist keine automatische Aufteilung vorgesehen. Elemente außerhalb der Seiten bleiben sichtbar. Die Seitengrenzen gelten innerhalb einer Datei.
 
+Alle Seiten einer Gruppe nutzen bei gleicher Fensterbreite einen gemeinsamen Maßstab. Die App berücksichtigt die höchste Seite und den gemeinsamen Kopf- und Fußbereich. Beim Blättern bleibt auch ein manuell gewählter Zoom erhalten. Zusätzliche Inhalte wie spätere Tipps können per Scrollen erreicht werden. Nach einem Breitenwechsel misst die App die Gruppe neu. Bei einem neuen Abschnitt oder einer anderen Datei kann sich der Maßstab ändern.
+
 Auf freier Fläche nach links zur nächsten Seite wischen, nach rechts zurück. Als Alternative dienen die Pfeile neben der Seitenzahl. Eigene Gestenbereiche mit `data-no-swipe` markieren. Unter „Weitere Aktionen“ schaltet „Fortlaufend scrollen“ auf die Gesamtansicht, „Einzelseiten anzeigen“ zurück zur zuletzt gewählten Seite. Beim erneuten Öffnen startet das Blatt ohne eigene Startmarkierung auf Seite 1. Der PDF-Textbericht erfasst im Rahmen der bestehenden Größenlimits auch die vom Leser ausgeblendeten Seiten.
 
 ### Geführtes Arbeiten

@@ -1,8 +1,8 @@
 {
   "script": "test:app:smoke",
   "command": "node apps/worksheet/test/smoke.mjs",
-  "start": "2026-12-12T17:04:55.441Z",
-  "end": "2026-12-12T17:04:58.167Z",
+  "start": "2026-12-12T17:20:38.067Z",
+  "end": "2026-12-12T17:20:40.580Z",
   "node": "v24.23.0",
   "exitCode": 0,
   "stdout": "PASS UI backup download/merge\nPASS legacy memory default\n",

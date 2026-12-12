@@ -1,8 +1,8 @@
 {
   "script": "typecheck",
   "command": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
-  "start": "2026-12-12T17:04:26.427Z",
-  "end": "2026-12-12T17:04:28.186Z",
+  "start": "2026-12-12T17:20:10.802Z",
+  "end": "2026-12-12T17:20:12.299Z",
   "node": "v24.23.0",
   "exitCode": 0,
   "stdout": "",
