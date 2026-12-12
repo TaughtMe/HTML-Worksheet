@@ -14,7 +14,7 @@ async function save(page) { await page.getByRole('button', { name: 'Jetzt speich
 async function dbRecords(page) { return page.evaluate(() => new Promise((resolve, reject) => { const r = indexedDB.open('html-worksheet-v1'); r.onsuccess = () => { const db = r.result, tx = db.transaction(['instances', 'revisions', 'templates'], 'readonly'), result = {}; for (const key of ['instances', 'revisions', 'templates']) { const q = tx.objectStore(key).getAll(); q.onsuccess = () => { result[key] = q.result; }; } tx.oncomplete = () => { db.close(); resolve(result); }; tx.onabort = () => reject(tx.error); }; r.onerror = () => reject(r.error); })); }
 try {
   const app = await startAppServer(0); server = app.server; origin = app.origin;
-  browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: true, args: ['--no-sandbox'] }); browserVersion = browser.version(); const context = await browser.newContext({ acceptDownloads: true }); context.setDefaultTimeout(7000);
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true, args: ['--no-sandbox'] }); browserVersion = browser.version(); const context = await browser.newContext({ acceptDownloads: true }); context.setDefaultTimeout(7000);
   page = await context.newPage(); await page.goto(origin); await ready(page); await page.getByLabel('HTML-Arbeitsblatt auswählen').setInputFiles({ name: 'Guard.html', mimeType: 'text/html', buffer: Buffer.from(source) }); await saved(page);
   await stage('beforeunload warns during the quiet debounce before a host candidate exists', async () => {
     await page.frameLocator('iframe').locator('#answer').click(); await page.frameLocator('iframe').locator('#answer').fill('Debounce bleibt geschützt');

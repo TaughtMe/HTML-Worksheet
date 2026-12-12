@@ -1,5 +1,6 @@
 import { backupString, check, emptyState, fitTitle, imported, initialInstance, initialRevision, now, parseBackup, recordBytes, templateBytes, stateHash, title, uuid, validateContainer, validateInstance, validateRecords, validateRevision, validateState, validateTemplate, validateTree } from './model.ts';
 import type { ContainerKind, ContainerRecord, InstanceRecord, Records, RevisionRecord, State, TemplateRecord, Field } from './model.ts';
+import { unpackInteractive } from './interactive-state.ts';
 export const DATABASE_NAME = 'html-worksheet-v1';
 const stores = ['templates', 'instances', 'revisions', 'containers', 'meta'];
 interface Usage { key: 'usage'; sourceBytes: number; stateBytes: number; exportBytes: number }
@@ -61,7 +62,7 @@ export class Repository {
     validateInstance(result.instance); const parsed = await validateTemplate(result.template); await validateRevision(result.revision, result.instance, result.template); return { ...result, parsed };
   }
   async create(file: File, containerId: string | null) {
-    const { template } = await imported(file), instance = initialInstance(template, containerId), revision = await initialRevision(instance.id, emptyState(template.adapterManifest));
+    const { template } = await imported(file), instance = initialInstance(template, containerId), revision = await initialRevision(instance.id, emptyState(template.adapterManifest), template.adapterId);
     await this.insertNew(template, instance, revision); return instance.id;
   }
   private async insertNew(template: TemplateRecord, instance: InstanceRecord, revision: RevisionRecord) {
@@ -76,13 +77,13 @@ export class Repository {
     await validateTemplate(original);
     const template: TemplateRecord = { ...original, id: uuid(), sourceBytes: original.sourceBytes.slice(), createdAt: now() }, instance = initialInstance(template, null);
     instance.title = title(fitTitle(name, 250) + ' Kopie');
-    const revision = await initialRevision(instance.id, validateState(candidate, template.adapterManifest));
+    const revision = await initialRevision(instance.id, validateState(candidate, template.adapterManifest), template.adapterId);
     await this.insertNew(template, instance, revision); return instance.id;
   }
   async copy(id: string, candidate?: State) {
     const original = await this.read(id), instance = initialInstance(original.template, original.instance.containerId);
     instance.title = title(fitTitle(original.instance.title, 250) + ' Kopie');
-    const revision = await initialRevision(instance.id, candidate ? validateState(candidate, original.template.adapterManifest) : original.revision.state);
+    const revision = await initialRevision(instance.id, candidate ? validateState(candidate, original.template.adapterManifest) : original.revision.state, original.template.adapterId);
     await transaction(this.db, ['instances', 'revisions', 'containers', 'meta'], 'readwrite', async tx => {
       check(await request(tx.objectStore('instances').get(id)), 'NOT_FOUND');
       if (instance.containerId !== null) check(await request(tx.objectStore('containers').get(instance.containerId)), 'MISSING_PARENT');
@@ -95,10 +96,11 @@ export class Repository {
       const instance: InstanceRecord = await request(tx.objectStore('instances').get(id)); check(instance, 'NOT_FOUND'); validateInstance(instance);
       check(instance.templateVersionId === templateId, 'TEMPLATE_CHANGED'); check(instance.headRevision === baseRevision, 'CONFLICT');
       const previous: RevisionRecord = await request(tx.objectStore('revisions').get([id, baseRevision])); check(previous, 'MISSING_STATE');
+      if (previous.adapterId === 'interactive-storage') unpackInteractive(state);
       if (previous.stateHash === hash && JSON.stringify(previous.state) === JSON.stringify(state)) return { revision: baseRevision, state };
       check(instance.status !== 'completed', 'READ_ONLY');
       check(Number.isSafeInteger(baseRevision + 1), 'REVISION_OVERFLOW'); const committedAt = now(), revision = baseRevision + 1;
-      const next: RevisionRecord = { schemaVersion: 1, instanceId: id, revision, adapterId: 'standard-fields', adapterVersion: 1, state, stateHash: hash, committedAt };
+      const next: RevisionRecord = { schemaVersion: 1, instanceId: id, revision, adapterId: previous.adapterId, adapterVersion: 1, state, stateHash: hash, committedAt };
       const nextInstance: InstanceRecord = { ...instance, headRevision: revision, status: 'in-progress', updatedAt: committedAt };
       await capacity(tx, 0, stateSize(state) - stateSize(previous.state), recordBytes(next) - recordBytes(previous) + recordBytes(nextInstance) - recordBytes(instance));
       tx.objectStore('revisions').add(next); tx.objectStore('instances').put(nextInstance);

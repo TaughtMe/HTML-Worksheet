@@ -1,6 +1,6 @@
 # Funktionaler Worksheet-MVP
 
-Der funktionale MVP verwendet das unterstützte `strict-v1`-Format. Der bisherige Sicherheitslaborpfad bleibt separat unter `npm start` erhalten. Es gibt keine Konten oder CDN-Laufzeitabhängigkeiten. Sicherheits-/Gerätefreigaben sind weiterhin offen; vorerst nur Beispieldaten verwenden. Siehe [Status und Prüfumfang](../../docs/STATUS.md#entwicklungsstand) und [MVP-Inventur](../../docs/FUNCTIONAL-MVP-INVENTORY.md).
+Die App unterstützt `strict-v1` und den neuen eingeschränkten `interactive-v1`-Pfad für eigenständige HTML-Arbeitsblätter mit Inline-JavaScript. Zielplattform ist zunächst iPad/Safari. Den noch auszuführenden realen Gerätetest beschreibt der [iPad-Probelauf](../../docs/IPAD-PROBELAUF.md). Der bisherige Sicherheitslaborpfad bleibt separat unter `npm start` erhalten. Es gibt keine Konten oder CDN-Laufzeitabhängigkeiten. Sicherheits-/Gerätefreigaben sind weiterhin offen; vorerst nur Beispieldaten verwenden. Siehe [Status und Prüfumfang](../../docs/STATUS.md#entwicklungsstand) und [MVP-Inventur](../../docs/FUNCTIONAL-MVP-INVENTORY.md).
 
 ```sh
 npm ci
@@ -12,7 +12,9 @@ Die App öffnet auf `http://127.0.0.1:4174`. Service Worker benötigen HTTPS ode
 
 ## Hosting und Versionswechsel
 
-Cloudflare Pages verwendet `npm run build:app` und das Ausgabeverzeichnis `apps/worksheet/dist/pages`. Der Pages-Worker liefert die Startseite mit frischer CSP-Nonce aus. Jeder Build erhält eine sichtbare Versionsnummer aus der UTC-Bauzeit. Der Service Worker prüft beim Installieren die Prüfsummen von Oberfläche und Programmdatei.
+Cloudflare Pages verwendet `npm run build:app` und das Ausgabeverzeichnis `apps/worksheet/dist/pages`. Der Pages-Worker liefert die Startseite mit frischer CSP-Nonce aus. Jeder Build erhält eine sichtbare Versionsnummer aus der UTC-Bauzeit. Der Service Worker prüft vor der Installation Dateityp und SHA-256-Prüfsumme für sechs Dateien. Dazu gehören Oberfläche, Programmdatei, Installationsmanifest und drei Symbole. Fehlt eine Datei im lokalen Cache, zeigt die App keine vollständige Offline-Bereitschaft an. Diese Prüfung sagt nichts über die Sicherung der Antworten aus.
+
+Die automatisierten Tests laufen mit `npm run test:app:pwa` und `npm run test:app:pages-update` in Chromium. Für WebKit jeweils `:webkit` an den Skriptnamen anhängen. Die Tests verwenden lokale Server und simulieren auch deren Abschaltung. Den Gerätetest in Safari und über das Home-Bildschirm-Symbol separat durchführen.
 
 Beim erneuten Öffnen oder Zurückkehren in die App sucht der Browser online nach Updates. Unten in der Bibliothek ist die Prüfung über **Nach Updates suchen** auch manuell möglich. Ein geöffnetes Blatt zuerst speichern und schließen, dann **Neue Version öffnen** wählen. Für den Zugriff auf dieselben lokalen Arbeitshefte immer dieselbe Produktionsadresse und dasselbe Browserprofil verwenden.
 
@@ -32,13 +34,16 @@ Bei einem Tabkonflikt, Speicherfehler oder fremder Löschung wird nichts automat
 ## Unterstütztes Format und Grenzen
 
 - Feste Standardfelder mit eindeutigen IDs, maximal 1.024 Felder, bis 2 MiB HTML und bis 256 KiB State. Genau ein `type="button"` mit `data-ws-action="toggle-checkbox"` und gültigem Checkboxziel gehört zu `strict-v1`.
-- Kein beliebiges Fremd-JavaScript, CSS, externe Ressourcen oder universeller DOM-/Canvaszustand. Solche Dateien werden vollständig vor Frameerzeugung abgewiesen. Es gibt keinen stillen Rückfall auf den Labor-JS-Pfad.
+- `strict-v1` bleibt das enge Standardfeldformat. Der zusätzliche `interactive-v1`-Pfad erlaubt begrenztes Inline-JavaScript und lokales CSS in einer isolierten Ausführung. Externe Skripte und Ressourcen, eingebettete Webseiten, eigene CSP-Metadaten und Inline-Eventattribute werden abgewiesen. Externe Google-Schriftlinks werden entfernt und durch verfügbare lokale Schriften ersetzt. Die App kennzeichnet interaktive Importe. Das ist keine Freigabe beliebigen Fremdcodes.
+- Interaktiver Fortschritt wird über arbeitskopienspezifische `localStorage`-Werte und unterstützte Formularfelder gespeichert. Flüchtige JavaScript-Variablen, Canvas und beliebige DOM-Änderungen werden nicht automatisch rekonstruiert. Interaktiver Zustand einschließlich PDF-Bericht ist auf 128 KiB begrenzt; ein Fehler darf nicht als bestätigte Speicherung erscheinen.
 - Vorlagen, Instanzen, bestätigte Revisionen und Container liegen getrennt in IDB-v1. CAS schützt Head- und Metadatenrevisionen; Blattlöschen prüft zusätzlich den angezeigten Head. Nichtleere Container werden nicht gelöscht. Mindestens Head und vorige Revision bleiben gespeichert.
 - Die Bibliothek hält die Backupgrenzen atomar ein: maximal 32 Vorlagen, 256 Instanzen, 64 Hefte/256 Ordner, 16 MiB Originalquellen, 8 MiB bestätigte States und konservativ höchstens 32 MiB vollständig serialisierter Backupinhalt.
 - PDF ist ein semantischer Datenbericht, kein originalgetreues HTML-Drucklayout. Die lokal eingebettete Open-Sans-Schrift, ihre Herkunft, Hash und Lizenz stehen unter [assets](assets/README.md). Nicht vorhandene Glyphen, mehr als 1 MiB Berichtstext oder mehr als 250 Seiten führen vor Dateiausgabe zu einem sichtbaren Fehler. Antworten bleiben gespeichert und sicherbar.
 - Keine Synchronisation oder automatische externe Sicherung. IndexedDB/Cache können durch Browser/OS gelöscht werden. Heruntergeladene Sicherungen enthalten die Antworten.
 
-## Ausgeführte Prüfung und offener vollständiger Ablauf
+## Historische Prüfung und damalige Grenzen
+
+Die folgenden Ergebnisse stammen aus früheren Revisionen. Sie sind keine Abnahme des neuen interaktiven Pfads. Aktuelle Ergebnisse stehen in [STATUS.md](../../docs/STATUS.md).
 
 - Native IDB: 5/5 Fälle; Modellprüfungen: 3/3; PDF-Daten-/Fehlerprüfungen: 2/2.
 - Online-Produktaktion: alle Feldarten, feste Interaktion, tatsächlicher mehrseitiger PDF-Download und extrahierte Fragen/Antworten belegt.

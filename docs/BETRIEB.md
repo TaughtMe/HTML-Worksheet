@@ -1,5 +1,13 @@
 # Repository und Hosting
 
+## Aktueller Auslieferungsstand (9. Dezember 2026)
+
+Die Arbeitsblatt-App liegt unter `apps/worksheet/`, das separate Labor unter `apps/security-lab/`. `npm run build:app` erzeugt das Cloudflare-Pages-Artefakt `apps/worksheet/dist/pages`; `wrangler.toml` und `apps/worksheet/pages.mjs` enthalten die Auslieferungskonfiguration. Die Konfiguration allein beweist kein erfolgtes Deployment. In der aktuellen Weiterarbeit wurden keine öffentliche Adresse und keine veröffentlichte neue Version bestätigt.
+
+Für iPad/Safari ist eine erreichbare HTTPS-Adresse erforderlich. Der lokale Entwicklungsserver unter `http://127.0.0.1:4174` ist nur auf seinem eigenen Rechner erreichbar. Keine Firewall öffnen oder Sandbox/CSP abschwächen, um diese Grenze zu umgehen. Nach einer Veröffentlichung den [iPad-Probelauf](IPAD-PROBELAUF.md) mit synthetischen Daten und der konkreten ausgelieferten Version ausführen. Die aktuelle Arbeit erteilt keine Sicherheits- oder Unterrichtsfreigabe.
+
+Die folgenden Abschnitte dokumentieren den ursprünglichen Betriebsplan; die oben genannten vorhandenen App-/Hostingdateien ersetzen die damalige Annahme eines reinen Planungsstands.
+
 ## Repository
 
 Repository: [TaughtMe/HTML-Worksheet](https://github.com/TaughtMe/HTML-Worksheet), vom Projektverantwortlichen bereitgestellt. Das Repository ist öffentlich. Der ursprüngliche lokale Arbeitsname war `html-arbeitshefte`. Planung liegt zusammen mit späterem Code in Git; keine echten Schülerantworten oder Zugangsdaten einchecken. Die bestehende Sichtbarkeit wird nicht verändert.

@@ -1,20 +1,26 @@
 import { Budget, decode, exact, positive, revision, validateState } from './contract.ts';
 import type { Field, State } from './contract.ts';
 import type { StrictConfig } from './strict-import.ts';
-declare const __LAB_CONFIG__: { origin: string; manifest: Field[]; durability?: 'memory' | 'committed'; readOnly?: boolean } & Partial<StrictConfig>;
+import { interactiveAdapter } from '../../worksheet/src/interactive-adapter.ts';
+declare const __LAB_CONFIG__: { origin: string; manifest: Field[]; durability?: 'memory' | 'committed'; readOnly?: boolean; mode?: 'strict-v1' | 'interactive-v1'; action?: StrictConfig['action']; initialStorage?: [string, string][] };
 const config = __LAB_CONFIG__;
 const durability = config.durability === 'committed' ? 'committed' : 'memory';
 let port: MessagePort | null = null, sid = '', incoming = 0, outgoing = 0;
 let phase = 'init', rev = 0, changeId = 0, pending = 0, request = 0, dirty = false;
 let quiet: ReturnType<typeof setTimeout> | undefined, maxWait: ReturnType<typeof setTimeout> | undefined;
 let lastRequest = 1;
+let snapshotAttempts = 0;
+let sentSnapshot: State | null = null;
 const inputBudget = new Budget(), outputBudget = new Budget();
 let strictButton: HTMLButtonElement | null = null, strictTarget: HTMLInputElement | null = null;
 let editingLocked = false;
 let focusBeforeLock: { element: HTMLElement; start: number | null; end: number | null } | null = null;
+const interactive = config.mode === 'interactive-v1' ? interactiveAdapter(config.initialStorage!, changed, !!config.readOnly) : null;
+const adapterId = interactive ? 'interactive-storage' : 'standard-fields';
 function lockEditing(lock: boolean) {
   if (durability !== 'committed') return;
   const next = lock || !!config.readOnly;
+  if (interactive) { document.documentElement.inert = !!config.readOnly; return; }
   if (next && !editingLocked) {
     const element = document.activeElement;
     if (element instanceof HTMLElement && element.id) {
@@ -29,13 +35,23 @@ function lockEditing(lock: boolean) {
     if (saved.start !== null && saved.end !== null) (saved.element as HTMLInputElement).setSelectionRange(saved.start, saved.end);
   }
 }
-function stop() { phase = 'closed'; clearTimeout(quiet); clearTimeout(maxWait); strictButton?.removeEventListener('click', strictClick); port?.close(); }
+function stop() { phase = 'closed'; clearTimeout(quiet); clearTimeout(maxWait); interactive?.dispose(); strictButton?.removeEventListener('click', strictClick); port?.close(); }
 function send(type: string, payload: unknown) {
   if (!port || phase === 'closed') return;
   const data = JSON.stringify({ v: 1, sessionId: sid, seq: ++outgoing, type, payload });
   decode(data, [], outputBudget); port.postMessage(data);
 }
 function fail(code: string) { try { send('ADAPTER_ERROR', { code }); } finally { stop(); } }
+function captureFailed(code = 'STATE_LIMIT') {
+  if (!interactive) { fail('SERIALIZE_FAILED'); return; }
+  const requestId = request;
+  sentSnapshot = null; request = 0; dirty = false; lockEditing(false);
+  send('CAPTURE_FAILED', { requestId, code });
+}
+function tryCapture(): State | null {
+  try { return capture(); }
+  catch { captureFailed(); return null; }
+}
 function strictBindings(ids: Map<string, HTMLElement>) {
   if (config.mode === undefined && config.action === undefined) return null;
   const action = config.action;
@@ -80,6 +96,7 @@ function fieldElements(): Map<string, HTMLElement> {
   return ids;
 }
 function capture(): State {
+  if (interactive) return interactive.capture();
   const ids = fieldElements();
   return validateState({ schemaVersion: 1, fields: config.manifest.map(m => {
     const e = ids.get(m.id)!; let value: string | boolean | null | string[];
@@ -92,6 +109,7 @@ function capture(): State {
   }) }, config.manifest);
 }
 function restore(state: State) {
+  if (interactive) { interactive.restore(state); lockEditing(false); return; }
   const ids = fieldElements();
   for (const f of state.fields) {
     const e = ids.get(f.id)!;
@@ -106,14 +124,25 @@ function restore(state: State) {
   }
   lockEditing(false);
 }
-function snapshot() { if (request && !pending) { dirty = false; lockEditing(true); send('STATE_SNAPSHOT', { requestId: request, baseRevision: rev, state: capture() }); } }
+function snapshot(current?: State) {
+  if (request && !pending) {
+    if (interactive && ++snapshotAttempts > 4) { captureFailed('STATE_BUSY'); changed(); return; }
+    dirty = false; lockEditing(true);
+    const state = current ?? tryCapture();
+    if (interactive) sentSnapshot = state;
+    if (state) send('STATE_SNAPSHOT', { requestId: request, baseRevision: rev, state });
+  }
+}
 function flush() {
   clearTimeout(quiet); clearTimeout(maxWait); quiet = maxWait = undefined;
   if (phase !== 'active' || pending || request || !dirty) return;
-  dirty = false; pending = ++changeId; lockEditing(true); send('STATE_CHANGED', { changeId: pending, baseRevision: rev, state: capture() });
+  const state = tryCapture();
+  if (!state) return;
+  dirty = false; pending = ++changeId; lockEditing(true); send('STATE_CHANGED', { changeId: pending, baseRevision: rev, state });
 }
 function changed() {
-  if (phase !== 'active' || config.readOnly || durability === 'committed' && (pending || request)) return;
+  if (phase !== 'active' || config.readOnly) return;
+  if (durability === 'committed' && (pending || request)) { if (interactive) dirty = true; return; }
   dirty = true; clearTimeout(quiet);
   quiet = setTimeout(() => { try { flush(); } catch { fail('SERIALIZE_FAILED'); } }, 500);
   maxWait ??= setTimeout(() => { try { flush(); } catch { fail('SERIALIZE_FAILED'); } }, 2000);
@@ -123,17 +152,28 @@ function onPort(event: MessageEvent) {
     const x = decode(event.data, event.ports, inputBudget), p = x.payload;
     if (x.sessionId !== sid || x.seq !== ++incoming) throw Error('PROTOCOL');
     if (x.type === 'CLOSE' && exact(p, ['code']) && ['USER_CLOSE', 'REPLACED', 'TIMEOUT', 'PROTOCOL', 'NAVIGATION'].includes(p.code)) { stop(); return; }
-    if (x.type === 'RESTORE_STATE' && phase === 'restore' && exact(p, ['requestId', 'revision', 'adapterId', 'adapterVersion', 'state']) && p.requestId === 1 && revision(p.revision) && p.adapterId === 'standard-fields' && p.adapterVersion === 1) {
-      restore(validateState(p.state, config.manifest)); rev = p.revision; phase = 'active'; send('RESTORED', { requestId: 1, revision: rev }); return;
+    if (x.type === 'RESTORE_STATE' && phase === 'restore' && exact(p, ['requestId', 'revision', 'adapterId', 'adapterVersion', 'state']) && p.requestId === 1 && revision(p.revision) && p.adapterId === adapterId && p.adapterVersion === 1) {
+      restore(validateState(p.state, config.manifest)); rev = p.revision; phase = 'active'; send('RESTORED', { requestId: 1, revision: rev });
+      if (interactive) changed();
+      return;
     }
     if (x.type === 'STATE_ACCEPTED' && phase === 'active' && pending && exact(p, ['changeId', 'revision', 'durability']) && p.changeId === pending && revision(p.revision) && p.revision >= rev && p.revision <= rev + 1 && p.durability === durability) {
       rev = p.revision; pending = 0; if (request) snapshot(); else { lockEditing(false); if (dirty) changed(); } return;
     }
     if (x.type === 'REQUEST_STATE' && phase === 'active' && !request && exact(p, ['requestId', 'reason']) && positive(p.requestId) && p.requestId === lastRequest + 1 && ['checkpoint', 'close', 'export'].includes(p.reason)) {
-      request = p.requestId; lastRequest = request; clearTimeout(quiet); clearTimeout(maxWait); quiet = maxWait = undefined; snapshot(); return;
+      request = p.requestId; lastRequest = request; snapshotAttempts = 0; clearTimeout(quiet); clearTimeout(maxWait); quiet = maxWait = undefined; snapshot(); return;
     }
     if (x.type === 'SNAPSHOT_ACCEPTED' && request && exact(p, ['requestId', 'revision', 'durability']) && p.requestId === request && revision(p.revision) && p.revision >= rev && p.revision <= rev + 1 && p.durability === durability) {
-      rev = p.revision; request = 0; lockEditing(false); if (dirty) changed(); return;
+      rev = p.revision;
+      if (interactive) {
+        // Scripted .value/.checked writes need not dispatch input or change.
+        const current = tryCapture();
+        if (!current) return;
+        if (dirty || JSON.stringify(current) !== JSON.stringify(sentSnapshot)) { snapshot(current); return; }
+        sentSnapshot = null;
+        send('SNAPSHOT_SETTLED', { requestId: request, revision: rev });
+      }
+      request = 0; lockEditing(false); if (dirty) changed(); return;
     }
     if ((x.type === 'STATE_REJECTED' && pending && exact(p, ['changeId', 'code']) && p.changeId === pending
       || x.type === 'SNAPSHOT_REJECTED' && request && exact(p, ['requestId', 'code']) && p.requestId === request)
@@ -147,9 +187,9 @@ function init(event: MessageEvent) {
   window.removeEventListener('message', init);
   sid = p.sessionId; port = event.ports[0]; port.onmessage = onPort; port.onmessageerror = stop; port.start(); phase = 'restore';
   try {
-    const binding = strictBindings(fieldElements());
+    const binding = interactive ? null : strictBindings(fieldElements());
     if (binding) { strictButton = binding.button; strictTarget = binding.target; strictButton.addEventListener('click', strictClick); }
-    send('READY', { adapterId: 'standard-fields', adapterVersion: 1 });
+    send('READY', { adapterId, adapterVersion: 1 });
   }
   catch { fail('UNSUPPORTED_FIELD'); }
 }

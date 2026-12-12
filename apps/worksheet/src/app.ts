@@ -10,6 +10,13 @@ const nonce = scriptNonce;
 const view: AppView = { containers: [], worksheets: [], selectedContainerId: null, openedId: null, openedTitle: '', save: { state: 'idle', message: '' }, offline: { ready: false, message: 'Offline-Dateien werden vorbereitet …' }, busy: true, error: null };
 let repo: Repository, session: DurableSession | null = null, refreshTicket = 0, databaseReady = false;
 const errors: Record<string, string> = {
+  STATE_BUSY: 'Das Blatt hat sich während des Speicherns weiter verändert. Es bleibt geöffnet. Bitte die laufende Interaktion beenden und erneut speichern oder schließen.',
+  STATE_LIMIT: 'Der Fortschritt ist zu groß zum Speichern (maximal 128 KiB). Das Blatt bleibt offen. Bitte große Eingaben kürzen und erneut speichern.',
+  INTERACTIVE_EXTERNAL: 'Diese Datei benötigt externe Inhalte. Bitte Skripte, Bilder und Styles direkt in die HTML-Datei einbetten. Google-Schriften werden durch lokale Ersatzschriften angezeigt.',
+  INTERACTIVE_ATTRIBUTE: 'Diese Datei verwendet eingebettete Ereignisattribute oder eigene Sicherheitsattribute. Für Interaktionen bitte addEventListener in einem eingebetteten Skript verwenden.',
+  INTERACTIVE_EMBED: 'Eingebettete Frames oder Plugins werden nicht unterstützt. Bitte den Inhalt direkt in die HTML-Datei integrieren.',
+  INTERACTIVE_MODULE: 'Diese Datei benötigt ein Modulskript. Bitte eine einzelne HTML-Datei mit eingebettetem klassischem JavaScript exportieren.',
+  INTERACTIVE_POLICY: 'Die Datei enthält eigene HTTP- oder Sicherheitsanweisungen. Bitte meta http-equiv aus dem Arbeitsblatt entfernen.',
   CONFLICT: 'Ein anderer Tab hat dieses Blatt geändert. Deine ungesicherte Antwort bleibt bis zum Schließen im Arbeitsspeicher. Lege eine Arbeitskopie an.',
   READ_ONLY: 'Dieses Blatt ist abgeschlossen. Zum Weiterarbeiten bitte eine Arbeitskopie anlegen.',
   CONTAINER_NOT_EMPTY: 'Dieser Ordner enthält noch Inhalte. Verschiebe oder lösche diese zuerst.',
@@ -44,7 +51,10 @@ async function checkpoint(reason: 'checkpoint' | 'close' | 'export' = 'checkpoin
 async function open(id: string, alreadySaved = false) {
   if (!alreadySaved && session) await checkpoint('close');
   const loaded = await repo.read(id); session?.close('REPLACED');
-  view.openedId = id; view.openedTitle = loaded.instance.title; view.save = { state: 'idle', message: 'Letzter bestätigter Stand wird geladen …' }; render();
+  view.openedId = id; view.openedTitle = loaded.instance.title;
+  view.importNotice = loaded.parsed.mode === 'interactive-v1'
+    ? 'Interaktives HTML · localStorage und benannte Formularfelder werden pro Arbeitskopie gesichert. Nach dem Skriptstart haben gespeicherte Formularwerte Vorrang; dynamische Felder benötigen stabile IDs oder Namen. PDF ist ein Textbericht der geöffneten Ansicht und Formulareingaben; lange Ansichten werden gekürzt. Grafik, Canvas und verborgene Stationen werden nicht abgebildet.' + (loaded.parsed.fontsRemoved ? ' Externe Google-Schriften werden durch lokale Ersatzschriften angezeigt.' : '') : '';
+  view.save = { state: 'idle', message: 'Letzter bestätigter Stand wird geladen …' }; render();
   const current = new DurableSession(repo, loaded, nonce, ui.runnerMount, {
     saving() { view.save = { state: 'saving', message: 'Änderung wird lokal bestätigt …' }; render(); },
     confirmed(revision) { view.save = { state: 'saved', message: `Zuletzt lokal bestätigt: Revision ${revision}. Weitere Eingaben werden automatisch übertragen.` }; render(); },
@@ -57,7 +67,7 @@ function download(file: File) {
 async function pdfFile(): Promise<File> {
   const current = session; if (!current || !view.openedId) throw Error('Kein Arbeitsblatt geöffnet.');
   const snapshot = await current.checkpoint('export');
-  const data = await createPdf(view.openedTitle, current.loaded.parsed.content, snapshot.state);
+  const data = await createPdf(view.openedTitle, current.loaded.parsed.content, snapshot.state, current.loaded.parsed.mode === 'interactive-v1');
   return new File([new Uint8Array(data).buffer], `arbeitsblatt-${current.loaded.instance.id}.pdf`, { type: 'application/pdf' });
 }
 const actions: AppActions = {

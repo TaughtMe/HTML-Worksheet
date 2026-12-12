@@ -1,12 +1,17 @@
 import { bytes, emptyState, exact, revision, validateState } from '../../security-lab/src/contract.ts';
 import type { State, Field } from '../../security-lab/src/contract.ts';
-import { importStrictFile, normalizeStrict } from '../../security-lab/src/strict-import.ts';
+import { normalizeStrict } from '../../security-lab/src/strict-import.ts';
 import type { StrictTemplate } from '../../security-lab/src/strict-import.ts';
+import { normalizeInteractive } from './interactive-import.ts';
+import { unpackInteractive } from './interactive-state.ts';
+import { FILE_LIMIT } from '../../security-lab/src/import.ts';
+export type AdapterId = 'standard-fields' | 'interactive-storage';
+export type ParsedTemplate = StrictTemplate | ReturnType<typeof normalizeInteractive>;
 import type { ContainerKind, ContainerView, WorksheetView } from '../types.ts';
-export interface TemplateRecord { id: string; schemaVersion: 1; sourceBytes: Uint8Array; sourceHash: string; mediaType: 'text/html'; encoding: 'utf-8'; title: string; adapterId: 'standard-fields'; adapterVersion: 1; adapterManifest: Field[]; createdAt: string }
+export interface TemplateRecord { id: string; schemaVersion: 1; sourceBytes: Uint8Array; sourceHash: string; mediaType: 'text/html'; encoding: 'utf-8'; title: string; adapterId: AdapterId; adapterVersion: 1; adapterManifest: Field[]; createdAt: string }
 export interface InstanceRecord extends WorksheetView { schemaVersion: 1; createdAt: string }
 export interface ContainerRecord extends ContainerView { schemaVersion: 1; createdAt: string; updatedAt: string }
-export interface RevisionRecord { schemaVersion: 1; instanceId: string; revision: number; adapterId: 'standard-fields'; adapterVersion: 1; state: State; stateHash: string; committedAt: string }
+export interface RevisionRecord { schemaVersion: 1; instanceId: string; revision: number; adapterId: AdapterId; adapterVersion: 1; state: State; stateHash: string; committedAt: string }
 export interface Records { templates: TemplateRecord[]; instances: InstanceRecord[]; containers: ContainerRecord[]; revisions: RevisionRecord[] }
 export const uuid = () => crypto.randomUUID();
 export const now = () => new Date().toISOString();
@@ -21,15 +26,23 @@ export const stateHash = (state: State) => sha(new TextEncoder().encode(JSON.str
 // Conservative backup accounting: one comma per record plus a fixed envelope reserve in meta.
 export const recordBytes = (record: unknown) => bytes(JSON.stringify(record)) + 1;
 export const templateBytes = (t: TemplateRecord) => recordBytes({ ...t, sourceBytes: { encoding: 'base64', data: '' } }) + 4 * Math.ceil(t.sourceBytes.length / 3);
-export async function imported(file: File): Promise<{ template: TemplateRecord; parsed: StrictTemplate }> {
-  const parsed = await importStrictFile(file), createdAt = now();
-  return { parsed, template: { id: uuid(), schemaVersion: 1, sourceBytes: parsed.sourceBytes, sourceHash: await sha(parsed.sourceBytes), mediaType: 'text/html', encoding: 'utf-8', title: fileTitle(file.name), adapterId: 'standard-fields', adapterVersion: 1, adapterManifest: parsed.manifest, createdAt } };
+export async function imported(file: File): Promise<{ template: TemplateRecord; parsed: ParsedTemplate }> {
+  check(file.size <= FILE_LIMIT, 'FILE_SIZE');
+  const original = new Uint8Array(await file.arrayBuffer());
+  check(original.length <= FILE_LIMIT, 'FILE_SIZE');
+  const source = new TextDecoder('utf-8', { fatal: true }).decode(original);
+  let parsed: ParsedTemplate;
+  try { parsed = normalizeStrict(source, original); }
+  catch { parsed = normalizeInteractive(source, original); }
+  const createdAt = now(), adapterId = parsed.mode === 'strict-v1' ? 'standard-fields' : 'interactive-storage';
+  return { parsed, template: { id: uuid(), schemaVersion: 1, sourceBytes: parsed.sourceBytes, sourceHash: await sha(parsed.sourceBytes), mediaType: 'text/html', encoding: 'utf-8', title: fileTitle(file.name), adapterId, adapterVersion: 1, adapterManifest: parsed.manifest, createdAt } };
 }
-export async function validateTemplate(t: TemplateRecord): Promise<StrictTemplate> {
+export async function validateTemplate(t: TemplateRecord): Promise<ParsedTemplate> {
   check(exact(t, ['id', 'schemaVersion', 'sourceBytes', 'sourceHash', 'mediaType', 'encoding', 'title', 'adapterId', 'adapterVersion', 'adapterManifest', 'createdAt']));
-  check(validId(t.id) && t.schemaVersion === 1 && t.sourceBytes instanceof Uint8Array && t.mediaType === 'text/html' && t.encoding === 'utf-8' && t.adapterId === 'standard-fields' && t.adapterVersion === 1);
+  check(validId(t.id) && t.schemaVersion === 1 && t.sourceBytes instanceof Uint8Array && t.mediaType === 'text/html' && t.encoding === 'utf-8' && ['standard-fields', 'interactive-storage'].includes(t.adapterId) && t.adapterVersion === 1);
   title(t.title); date(t.createdAt); check(t.sourceHash === await sha(t.sourceBytes), 'SOURCE_HASH');
-  const parsed = normalizeStrict(new TextDecoder('utf-8', { fatal: true }).decode(t.sourceBytes), new Uint8Array(t.sourceBytes));
+  const normalize = t.adapterId === 'standard-fields' ? normalizeStrict : normalizeInteractive;
+  const parsed = normalize(new TextDecoder('utf-8', { fatal: true }).decode(t.sourceBytes), new Uint8Array(t.sourceBytes));
   check(JSON.stringify(parsed.manifest) === JSON.stringify(t.adapterManifest), 'MANIFEST'); return parsed;
 }
 export function validateInstance(x: InstanceRecord): void {
@@ -50,13 +63,17 @@ export function validateTree(containers: ContainerRecord[]): void {
 }
 export async function validateRevision(x: RevisionRecord, instance: InstanceRecord, template: TemplateRecord): Promise<void> {
   check(exact(x, ['schemaVersion', 'instanceId', 'revision', 'adapterId', 'adapterVersion', 'state', 'stateHash', 'committedAt']));
-  check(x.schemaVersion === 1 && x.instanceId === instance.id && x.revision === instance.headRevision && x.adapterId === 'standard-fields' && x.adapterVersion === 1);
+  check(x.schemaVersion === 1 && x.instanceId === instance.id && x.revision === instance.headRevision && x.adapterId === template.adapterId && x.adapterVersion === 1);
   date(x.committedAt); const state = validateState(x.state, template.adapterManifest); check(x.stateHash === await stateHash(state), 'STATE_HASH');
+  if (template.adapterId === 'interactive-storage') unpackInteractive(state);
 }
 export function initialInstance(template: TemplateRecord, containerId: string | null, id = uuid()): InstanceRecord {
   const time = now(); return { id, schemaVersion: 1, templateVersionId: template.id, containerId, title: template.title, status: 'draft', headRevision: 0, metadataRevision: 0, createdAt: time, updatedAt: time };
 }
-export async function initialRevision(instanceId: string, state: State): Promise<RevisionRecord> { return { schemaVersion: 1, instanceId, revision: 0, adapterId: 'standard-fields', adapterVersion: 1, state, stateHash: await stateHash(state), committedAt: now() }; }
+export async function initialRevision(instanceId: string, state: State, adapterId: AdapterId = 'standard-fields'): Promise<RevisionRecord> {
+  if (adapterId === 'interactive-storage') unpackInteractive(state);
+  return { schemaVersion: 1, instanceId, revision: 0, adapterId, adapterVersion: 1, state, stateHash: await stateHash(state), committedAt: now() };
+}
 function base64(data: Uint8Array): string { let text = ''; for (let i = 0; i < data.length; i += 32768) text += String.fromCharCode(...data.subarray(i, i + 32768)); return btoa(text); }
 function unbase64(value: unknown): Uint8Array { check(exact(value, ['encoding', 'data']) && value.encoding === 'base64' && typeof value.data === 'string' && value.data.length <= 2796204 && /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value.data), 'BASE64'); const result = Uint8Array.from(atob(value.data), c => c.charCodeAt(0)); check(base64(result) === value.data, 'BASE64'); return result; }
 export async function validateRecords(data: Records): Promise<void> {

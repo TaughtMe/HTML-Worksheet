@@ -29,6 +29,7 @@ export interface AppView {
   update?: { message: string; available?: boolean; checking?: boolean };
   busy: boolean;
   error: string | null;
+  importNotice?: string;
 }
 export interface AppActions {
   checkUpdate(): Promise<void>;

@@ -1,6 +1,18 @@
-Stand: 5. November 2026 (Europe/Berlin)
+Stand: 12. Dezember 2026 (Europe/Berlin)
 
 # Entwicklungsstand
+
+## Interaktive Arbeitsblätter und iPad-Vorbereitung
+
+Alle 16 Projektprüfungen bestanden mit der Originaldatei `kreis-werkstatt.html` auf `ba671e3` (Prüfprotokolle im Commit `e9ca726`). Der direkte Schließvorgang erfasst auch Formularänderungen, die ein Skript während des Schreibens ohne Eingabeereignis ausführt. Bei anhaltenden Änderungen bleibt das Blatt nach vier Versuchen geöffnet. Der separate Sol-Review fand die Lücke in `6db0286` und bestätigte die Korrektur in `7f939ea`. [Prüfbericht und Grenzen](reports/INTERACTIVE-IPAD.md).
+
+Die Kreis-Werkstatt v1 setzt die zugehörigen Zahlenfelder auch nach erneutem Öffnen zurück. Der separate Sol-Review von `ba671e3` ergab keinen Blocker. Bereits fehlerhafte Altsicherungen werden nicht automatisch repariert. Geprüft wurden die zehn Stationskarten, eine Aufgabe an Station 1 und das Formenlabor an Station 10.
+
+Das [Installationspaket](reports/PWA-PACKAGE-2026-12-09.md) ist als `4a402e9` integriert. Der separate Sol-Review fand keinen blockierenden Fehler. Chromium und WebKit haben die sechs Installationsdateien, die Ablehnung manipulierter Dateien sowie erfolgreiche und fehlgeschlagene Updates geprüft. Beide Testbrowser öffneten gespeicherte interaktive Antworten nach einem Offline-Neustart des Browserprofils erneut.
+
+Es wurde keine neue Version veröffentlicht. Tests auf einem physischen iPad, die Installation über Safari und die unabhängige menschliche Sicherheitsprüfung stehen aus. Bis zur Freigabe ausschließlich Beispieldaten verwenden. [iPad-Probelauf](IPAD-PROBELAUF.md).
+
+Die nachfolgenden Tabellen dokumentieren historische Nachweise; sie sind keine Abnahme der laufenden Änderungen.
 
 Dieser Status beschreibt belegte Ergebnisse; der Entwicklungsplan beschreibt Ziel und Reihenfolge.
 
@@ -71,3 +83,7 @@ Die Namen sind interne Aufgabenkennungen, keine separat zu verwaltenden Nutzerch
 | `security_prototype` / `strict_review` / `strict02_evidence` | Sol / high (Autor); Sol / high (Review); Luna / medium (Dokumentation) | BOUND01: fokussierter WebKit-CI-Lauf 40815460447 mit fünf Gruppen/sechs Paaren unabhängig ohne Blocker geprüft. RATE01: Sol-Code-/Methodenreview sowie unabhängiger CI-Rohreview ohne RATE01-Befund; 15/15 Versuche in drei Engines bestätigt. Nachgeschärfte Browser-Assertions offline gegen unveränderten Report plus zwei Negativkontrollen 2/2. CI 40888791724 Checks 19/19, Firefox/WebKit 56/56, Chromium 55/56 durch bekannten Download-Positivkontroll-Timeout. Keine G1-/Produktfreigabe |
 
 Die Koordination integriert die Commits, führt gemeinsame Prüfungen aus und veröffentlicht die Ergebnisse. Routinekoordination erhält kurze Zusammenfassungen; technische Eskalationen werden getrennt von normaler Implementierung behandelt. Die verbindlichen Regeln zur Aufwandsbegrenzung stehen in [AGENTS.md](../AGENTS.md).
+
+## Megamind-Einrichtung (5. Dezember 2026)
+
+Auftrag d2b7f07e7ccf491fbeb2832777298555: CLI und Vault integriert, Windows-Locking 4/4 getestet, neun Projektprüfungen registriert. Typecheck, beide Builds, 27 Unit-/Modell-/PDF-Tests, fünf Repository- und zwei Smoke-Browserfälle bestehen. Funktions-/Offlinetest: Speicherbereitschafts-Timeout; Workflowtest: pdftotext fehlt nach drei bestandenen Stufen. Megamind sperrt den Abschluss; Aufgabe bleibt prüfen. Details: [Einrichtung und Prüfbericht](MEGAMIND.md).

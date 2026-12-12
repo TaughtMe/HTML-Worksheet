@@ -1,0 +1,10 @@
+{
+  "script": "test:app:offline-state",
+  "command": "node apps/worksheet/test/offline-state.mjs",
+  "start": "2026-12-09T06:03:16.819Z",
+  "end": "2026-12-09T06:03:32.997Z",
+  "node": "v24.23.0",
+  "exitCode": 1,
+  "stdout": "FAIL TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.storage-card[data-ready=\"true\"]') to be visible\u001b[22m\n\n",
+  "stderr": ""
+}

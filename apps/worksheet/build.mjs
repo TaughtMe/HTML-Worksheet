@@ -1,4 +1,6 @@
 import { build } from 'esbuild';
+import { PWA_ASSETS } from './src/pwa.ts';
+import { dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 const runner = await build({ entryPoints: ['apps/security-lab/src/runner.ts'], bundle: true, format: 'iife', platform: 'browser', target: 'es2022', write: false });
@@ -14,20 +16,27 @@ const release = new Date().toISOString().replace(/[-:]/g, '').replace('T', '.').
 const shell = html.replace('__APP_STYLE__', () => css)
   .replace('__APP_VERSION__', release).replace('__APP_INTEGRITY__', jsIntegrity);
 await writeFile(dist + '/shell-template', shell);
-const shellIntegrity = digest(shell);
+for (const asset of PWA_ASSETS.filter(asset => asset.precache && !['/app.js', '/shell-template'].includes(asset.path))) {
+  await mkdir(dirname(dist + '/' + asset.file), { recursive: true });
+  await copyFile('apps/worksheet/pwa/' + asset.file, dist + '/' + asset.file);
+}
+const precache = await Promise.all(PWA_ASSETS.filter(asset => asset.precache).map(async asset => ({
+  path: asset.path, type: asset.type, integrity: digest(await readFile(dist + '/' + asset.file))
+})));
+await writeFile(dist + '/release-assets.json', JSON.stringify({ version: release, assets: precache }, null, 2));
 await build({
   entryPoints: ['apps/worksheet/src/sw.ts'], bundle: true, format: 'iife', platform: 'browser',
   target: 'es2022', minify: true, outfile: dist + '/sw.js',
   define: {
-    __APP_VERSION__: JSON.stringify(release), __SHELL_INTEGRITY__: JSON.stringify(shellIntegrity),
-    __JS_INTEGRITY__: JSON.stringify(jsIntegrity)
+    __APP_VERSION__: JSON.stringify(release), __PRECACHE_ASSETS__: JSON.stringify(precache)
   }
 });
 const pages = dist + '/pages';
 await mkdir(pages, { recursive: true });
-await copyFile(dist + '/app.js', pages + '/app.js');
-await copyFile(dist + '/sw.js', pages + '/sw.js');
-await copyFile(dist + '/shell-template', pages + '/shell-template.txt');
+for (const asset of PWA_ASSETS) {
+  await mkdir(dirname(pages + '/' + asset.pagesFile), { recursive: true });
+  await copyFile(dist + '/' + asset.file, pages + '/' + asset.pagesFile);
+}
 await build({ entryPoints: ['apps/worksheet/pages.mjs'], bundle: true, format: 'esm',
   platform: 'browser', target: 'es2022', outfile: pages + '/_worker.js' });
 console.log('Worksheet build', release);

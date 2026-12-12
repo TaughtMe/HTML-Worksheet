@@ -1,0 +1,11 @@
+filters:
+  and:
+    - 'file.inFolder("Aufgaben")'
+views:
+  - type: table
+    name: Aufgaben
+    order:
+      - titel
+      - risiko
+      - phase
+      - rolle

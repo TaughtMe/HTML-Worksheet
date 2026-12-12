@@ -3,6 +3,8 @@ import type { State } from '../../security-lab/src/contract.ts';
 import { childPolicy, strictChildPolicy } from '../../security-lab/src/runner-policy.ts';
 import { check } from './model.ts';
 import type { Repository } from './repository.ts';
+import { normalizeInteractive } from './interactive-import.ts';
+import { unpackInteractive } from './interactive-state.ts';
 declare const __RUNNER_SOURCE__: string;
 type Opened = Awaited<ReturnType<Repository['read']>>;
 interface Hooks { saving(): void; confirmed(revision: number): void; failed(code: string): void }
@@ -24,8 +26,19 @@ export class DurableSession {
     this.ready = new Promise((resolve, reject) => { this.resolveReady = resolve; this.rejectReady = reject; }); void this.ready.catch(() => {});
     const channel = new MessageChannel(); this.port = channel.port1; this.port.onmessage = event => this.receive(event); this.port.onmessageerror = () => this.close('PROTOCOL'); this.port.start();
     this.frame.setAttribute('sandbox', 'allow-scripts'); this.frame.setAttribute('referrerpolicy', 'no-referrer'); this.frame.title = 'Arbeitsblatt bearbeiten';
-    const parsed = loaded.parsed, config = literal({ origin: location.origin, manifest: parsed.manifest, mode: parsed.mode, action: parsed.action, durability: 'committed', readOnly: loaded.instance.status === 'completed' });
-    this.frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${childPolicy}"><meta http-equiv="Content-Security-Policy" content="${strictChildPolicy(nonce)}"><script nonce="${nonce}">(()=>{const __LAB_CONFIG__=${config};${__RUNNER_SOURCE__}\n})();<\/script></head><body>${parsed.content}</body></html>`;
+    const parsed = loaded.parsed;
+    const config = literal({ origin: location.origin, manifest: parsed.manifest, mode: parsed.mode,
+      action: parsed.mode === 'strict-v1' ? parsed.action : undefined,
+      initialStorage: parsed.mode === 'interactive-v1' ? unpackInteractive(this.state).storage : undefined,
+      durability: 'committed', readOnly: loaded.instance.status === 'completed' });
+    const policy = parsed.mode === 'strict-v1' ? strictChildPolicy(nonce) : `script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src data:`;
+    const bootstrap = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${childPolicy}"><meta http-equiv="Content-Security-Policy" content="${policy}"><script nonce="${nonce}">(()=>{const __LAB_CONFIG__=${config};${__RUNNER_SOURCE__}\n})();<\/script>`;
+    if (parsed.mode === 'interactive-v1') {
+      const document = normalizeInteractive(new TextDecoder('utf-8', { fatal: true }).decode(parsed.sourceBytes), parsed.sourceBytes, nonce, bootstrap);
+      this.frame.srcdoc = document.content;
+    } else {
+      this.frame.srcdoc = `<!doctype html><html><head>${bootstrap}</head><body>${parsed.content}</body></html>`;
+    }
     this.frame.onload = () => {
       if (this.phase !== 'await-load') { this.close('NAVIGATION'); return; }
       this.phase = 'await-ready'; this.deadline(3000); this.frame.contentWindow!.postMessage({ v: 1, type: 'INIT', sessionId: this.sessionId }, '*', [channel.port2]);
@@ -40,9 +53,15 @@ export class DurableSession {
   private receive(event: MessageEvent) {
     try {
       const x = decode(event.data, event.ports, this.inputBudget), p = x.payload; check(x.sessionId === this.sessionId && x.seq === ++this.input, 'PROTOCOL');
+      if (x.type === 'CAPTURE_FAILED' && this.loaded.template.adapterId === 'interactive-storage'
+        && this.phase === 'active' && !this.committing && exact(p, ['requestId', 'code']) && ['STATE_LIMIT', 'STATE_BUSY'].includes(p.code)
+        && (p.requestId === 0 || p.requestId === this.snapshot?.requestId)) {
+        if (p.requestId) { const pending = this.snapshot!; clearTimeout(pending.timer); this.snapshot = null; pending.reject(Error(p.code)); }
+        this.hooks.failed(p.code); return;
+      }
       if (x.type === 'ADAPTER_ERROR' && exact(p, ['code']) && ['UNSUPPORTED_FIELD', 'AMBIGUOUS_ID', 'RESTORE_FAILED', 'SERIALIZE_FAILED'].includes(p.code)) { this.close('ADAPTER_ERROR'); return; }
-      if (x.type === 'READY' && this.phase === 'await-ready' && exact(p, ['adapterId', 'adapterVersion']) && p.adapterId === 'standard-fields' && p.adapterVersion === 1) {
-        this.phase = 'await-restore'; this.deadline(3000); this.send('RESTORE_STATE', { requestId: 1, revision: this.revision, adapterId: 'standard-fields', adapterVersion: 1, state: this.state }); return;
+      if (x.type === 'READY' && this.phase === 'await-ready' && exact(p, ['adapterId', 'adapterVersion']) && p.adapterId === this.loaded.template.adapterId && p.adapterVersion === 1) {
+        this.phase = 'await-restore'; this.deadline(3000); this.send('RESTORE_STATE', { requestId: 1, revision: this.revision, adapterId: this.loaded.template.adapterId, adapterVersion: 1, state: this.state }); return;
       }
       if (x.type === 'RESTORED' && this.phase === 'await-restore' && exact(p, ['requestId', 'revision']) && p.requestId === 1 && p.revision === this.revision) {
         clearTimeout(this.phaseTimer); this.phase = 'active'; this.hooks.confirmed(this.revision); this.resolveReady(); return;
@@ -53,12 +72,19 @@ export class DurableSession {
       if (x.type === 'STATE_SNAPSHOT' && this.phase === 'active' && !this.committing && this.snapshot && exact(p, ['requestId', 'baseRevision', 'state']) && p.requestId === this.snapshot.requestId) {
         this.startCommit(p, 'SNAPSHOT', p.requestId); return;
       }
+      if (x.type === 'SNAPSHOT_SETTLED' && this.loaded.template.adapterId === 'interactive-storage' && this.phase === 'active' && !this.committing && this.snapshot
+        && exact(p, ['requestId', 'revision']) && p.requestId === this.snapshot.requestId && p.revision === this.revision) {
+        const pending = this.snapshot; clearTimeout(pending.timer); this.snapshot = null;
+        pending.resolve({ revision: this.revision, state: structuredClone(this.state) }); return;
+      }
       throw Error('PROTOCOL');
     } catch { this.close('PROTOCOL'); }
   }
   private startCommit(payload: any, kind: 'STATE' | 'SNAPSHOT', id: number) {
-    const next = validateState(payload.state, this.loaded.template.adapterManifest); this.unsaved = next; this.hooks.saving();
-    this.commitTimer = setTimeout(() => this.close('TIMEOUT'), 5000);
+    const next = validateState(payload.state, this.loaded.template.adapterManifest);
+    if (this.loaded.template.adapterId === 'interactive-storage') unpackInteractive(next);
+    this.unsaved = next; this.hooks.saving();
+    this.commitTimer = setTimeout(() => this.close('TIMEOUT', this.loaded.template.adapterId === 'interactive-storage'), 5000);
     const work = async () => {
       try {
         check(payload.baseRevision === this.revision, 'CONFLICT');
@@ -67,7 +93,7 @@ export class DurableSession {
         this.revision = result.revision; this.state = result.state; this.unsaved = null;
         this.send(kind + '_ACCEPTED', { [kind === 'STATE' ? 'changeId' : 'requestId']: id, revision: this.revision, durability: 'committed' });
         this.hooks.confirmed(this.revision);
-        if (kind === 'SNAPSHOT') { const pending = this.snapshot; this.snapshot = null; if (pending) { clearTimeout(pending.timer); pending.resolve({ revision: this.revision, state: structuredClone(this.state) }); } }
+        if (kind === 'SNAPSHOT' && this.loaded.template.adapterId !== 'interactive-storage') { const pending = this.snapshot; this.snapshot = null; if (pending) { clearTimeout(pending.timer); pending.resolve({ revision: this.revision, state: structuredClone(this.state) }); } }
       } catch (error) {
         if (this.phase === 'closed') return;
         const code = String(error).includes('CONFLICT') ? 'CONFLICT' : String(error).includes('READ_ONLY') ? 'READ_ONLY' : 'STORAGE_ERROR';
@@ -83,18 +109,21 @@ export class DurableSession {
       await this.ready; if (this.committing) await this.committing; check(this.phase === 'active', 'SESSION_CLOSED');
       return new Promise<ConfirmedSnapshot>((resolve, reject) => {
         const requestId = ++this.requests; check(positive(requestId), 'REQUEST_OVERFLOW');
-        this.snapshot = { requestId, crossed: false, resolve, reject, timer: setTimeout(() => this.close('TIMEOUT'), 2000) };
+        const interactive = this.loaded.template.adapterId === 'interactive-storage';
+        this.snapshot = { requestId, crossed: false, resolve, reject, timer: setTimeout(() => this.close('TIMEOUT', interactive), interactive ? 10000 : 2000) };
         try { this.send('REQUEST_STATE', { requestId, reason }); } catch { this.close('PROTOCOL'); }
       });
     };
     this.snapshotPromise = run().finally(() => { this.snapshotPromise = null; }); return this.snapshotPromise;
   }
-  close(code = 'USER_CLOSE') {
+  close(code = 'USER_CLOSE', preserveFrame = false) {
     if (this.phase === 'closed') return;
     try { this.send('CLOSE', { code: ['USER_CLOSE', 'REPLACED', 'TIMEOUT', 'PROTOCOL', 'NAVIGATION'].includes(code) ? code : 'PROTOCOL' }); } catch { /* best effort */ }
     this.phase = 'closed'; this.abort.abort(); clearTimeout(this.phaseTimer); clearTimeout(this.commitTimer);
     if (this.snapshot) { clearTimeout(this.snapshot.timer); this.snapshot.reject(Error(code)); this.snapshot = null; }
-    this.rejectReady(Error(code)); this.port.onmessage = this.port.onmessageerror = null; this.port.close(); this.frame.onload = null; this.frame.remove();
+    this.rejectReady(Error(code)); this.port.onmessage = this.port.onmessageerror = null; this.port.close(); this.frame.onload = null;
+    if (preserveFrame) { this.unsaved ??= structuredClone(this.state); this.frame.inert = true; }
+    else this.frame.remove();
     if (!['USER_CLOSE', 'REPLACED'].includes(code)) this.hooks.failed(code);
   }
 }

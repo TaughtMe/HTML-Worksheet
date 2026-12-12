@@ -1,0 +1,13 @@
+{
+  "scope": "offline state only; full offline PDF export remains blocked separately",
+  "at": "2026-12-05T10:19:28.152Z",
+  "browserVersion": "151.0.7922.34",
+  "serverStopped": false,
+  "directHttpFailure": null,
+  "responses": [],
+  "routedRequests": [],
+  "restored": null,
+  "continued": null,
+  "result": "fail",
+  "error": "TimeoutError: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.storage-card[data-ready=\"true\"]') to be visible\u001b[22m\n"
+}

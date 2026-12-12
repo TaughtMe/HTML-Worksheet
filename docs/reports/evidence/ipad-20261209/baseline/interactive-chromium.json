@@ -1,0 +1,10 @@
+{
+  "script": "test:app:interactive",
+  "command": "node apps/worksheet/test/interactive.mjs",
+  "start": "2026-12-09T06:03:53.468Z",
+  "end": "2026-12-09T06:04:12.828Z",
+  "node": "v24.23.0",
+  "exitCode": 1,
+  "stdout": "PASS generic import, CSS/root attributes, isolated parent/network, localStorage, copy and backup\nPASS plain duplicate/dynamic controls and recoverable state limit\n",
+  "stderr": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nlocator.inputValue: Timeout 15000ms exceeded.\r\nCall log:\r\n\u001b[2m  - waiting for locator('iframe').contentFrame().locator('input[name=later]')\u001b[22m\r\n\r\n    at <USER_HOME>\\Documents\\ChatGPT\\HTML Arbeitsblatt App\\HTML-Worksheet\\apps\\worksheet\\test\\interactive.mjs:132:59 {\r\n  log: [\r\n    \"  - waiting for locator('iframe').contentFrame().locator('input[name=later]')\"\r\n  ],\r\n  name: 'TimeoutError'\r\n}\r\n\r\nNode.js v24.23.0\r\n"
+}

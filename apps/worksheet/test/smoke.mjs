@@ -9,7 +9,7 @@ import { importWorksheet } from './functional-ui.mjs';
 const output = 'apps/worksheet/test-results'; await mkdir(output, { recursive: true }); const results = [];
 let browser, app, lab, error;
 try {
-  app = await startAppServer(0); lab = await startServer(0); browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: true, args: ['--no-sandbox'] }); const context = await browser.newContext({ acceptDownloads: true }); context.setDefaultTimeout(7000);
+  app = await startAppServer(0); lab = await startServer(0); browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true, args: ['--no-sandbox'] }); const context = await browser.newContext({ acceptDownloads: true }); context.setDefaultTimeout(7000);
   const page = await context.newPage(); await page.goto(app.origin); await page.locator('.storage-card[data-ready="true"]').waitFor({ timeout: 15000 });
   const source = '<h2>Backupprüfung</h2><input id="answer" type="text"><input id="check" type="checkbox"><button id="toggle" type="button" data-ws-action="toggle-checkbox" data-ws-target="check">Wechseln</button>';
   await page.getByLabel('HTML-Arbeitsblatt auswählen').setInputFiles({ name: 'Sicherung.html', mimeType: 'text/html', buffer: Buffer.from(source) }); await page.locator('.status-line').filter({ hasText: 'Revision 0' }).waitFor(); await page.frameLocator('iframe').locator('#answer').fill('Bestätigte Sicherungsantwort'); await page.frameLocator('iframe').locator('#toggle').click();

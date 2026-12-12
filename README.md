@@ -1,26 +1,31 @@
 # HTML-Worksheet
 
-Planungsgrundlage für eine lokale, kontofreie Offline-PWA für interaktive HTML-Arbeitsblätter.
+Lokale Arbeitsblatt-App mit Arbeitsheften, gespeicherten Bearbeitungen, Sicherungsdateien und PDF-Berichten. Antworten liegen im Browserprofil des jeweiligen Geräts; es gibt keine Konten und keine Synchronisation.
 
-Repository: [TaughtMe/HTML-Worksheet](https://github.com/TaughtMe/HTML-Worksheet).
+**Zielgerät: iPad mit Safari. Die technische Umsetzung ist noch keine Freigabe für echte Schülerdaten.** Ein automatisierter WebKit-Test ersetzt keinen Test auf dem iPad. Den aktuellen Prüfumfang und offene Grenzen beschreibt [STATUS.md](docs/STATUS.md).
 
-**Stand: 25. Oktober 2026 — technische Spezifikation und begrenzter lokaler Sicherheitsprototyp. Noch keine Produkt- oder Unterrichtsfreigabe.**
+## Start am Entwicklungsrechner
 
-Die Plattform soll Vorlagen und persönliche Bearbeitungen trennen, unterstützte Antworten lokal sichern und später PDF-Abgabe sowie Arbeitsheftverwaltung ermöglichen. Importiertes HTML bleibt grundsätzlich nicht vertrauenswürdig.
+Node.js 24 oder neuer und installierte npm-Abhängigkeiten werden benötigt:
 
-- [Entwicklungsplan und Agentenaufteilung](docs/PLAN.md)
-- [Offene Architekturentscheidungen](docs/ARCHITEKTUR.md)
-- [GitHub und Hosting](docs/BETRIEB.md)
-- [Auftragsvorlage für Agenten](docs/AUFTRAG.md)
-- [Regeln für die weitere Entwicklung](AGENTS.md)
-- [Aktueller Entwicklungsstand](docs/STATUS.md)
-- [Technische Anforderungen](docs/spec/ANFORDERUNGEN.md)
-- [Unabhängiges Spezifikationsreview und G0-Entscheidung](docs/reports/P09-G0.md)
+```sh
+npm ci
+npm run build:app
+npm run start:app
+```
 
-Der erste technische Kern ist in [apps/security-lab](apps/security-lab/README.md) implementiert: lokaler HTML-Import, isolierter Runner und validierte Zustandsübertragung mit ausschließlich synthetischen Daten im Arbeitsspeicher. Installation, Start und Prüfungen sind in der Laboranleitung dokumentiert. Der [Prüfbericht](docs/reports/SECURITY-LAB.md) unterscheidet bestandene Einzeltests von noch offenen Sicherheitsgates.
+Öffne anschließend <http://127.0.0.1:4174>. Diese Adresse funktioniert nur auf dem Rechner, auf dem der Server läuft. Für iPads benötigt die App eine erreichbare HTTPS-Adresse. Das Cloudflare-Pages-Build liegt unter `apps/worksheet/dist/pages`.
 
-Du kannst den bestehenden lokalen RAM-Prototyp mit erfundenen Antworten in wenigen Minuten ausprobieren: [Anleitung für den ersten Test](docs/ERSTER-TEST.md). Dauerhafte Speicherung, Wiederherstellung, Backup und Produktfreigabe sind noch nicht verfügbar.
+## Ausprobieren und vorbereiten
 
-Es gibt noch keine dauerhafte Antwortspeicherung, Arbeitsheftverwaltung, PDF-Erzeugung, installierbare Offline-PWA oder gehostete Testversion. Der begrenzte Testkatalog besteht in Chromium, Firefox und Playwright-WebKit. Reale iPad-/Android-Prüfungen, die vollständige Angriffsvariantenmatrix sowie Ressourcen- und Offlineversuche bleiben offen. Die nächsten Phasen beginnen erst nach den zugehörigen Nachweisen.
+- [iPad-Probelauf und Unterrichtsvorbereitung](docs/IPAD-PROBELAUF.md)
+- [Funktionen, Formate und technische Grenzen](apps/worksheet/README.md)
+- [Beispielarbeitsblatt ohne externe Ressourcen](tests/fixtures/demo-strict-fields.html)
+- [Entwicklungsstand und Nachweise](docs/STATUS.md)
+- [Megamind-Aufträge und Projektprüfungen](docs/MEGAMIND.md)
 
-Keine Schülerdaten, Zugangsdaten oder vertraulichen Unterrichtsmaterialien in dieses Repository aufnehmen. Eine Softwarelizenz ist noch nicht festgelegt; die spätere Abhängigkeitsprüfung ist davon getrennt.
+Mit **Blatt öffnen** wird eine neue Bearbeitung angelegt. Eine vorhandene Bearbeitung über ihre Karte in der Bibliothek öffnen. Vor dem Beenden **Jetzt speichern** verwenden und die lokale Bestätigung abwarten. Regelmäßig eine **Sicherung exportieren**; ein PDF ersetzt keine wiederherstellbare Sicherung.
+
+Das separate Sicherheitslabor startet mit `npm run build` und `npm start`. Seine [historische Testanleitung](docs/ERSTER-TEST.md) beschreibt den RAM-Laborpfad, nicht die persistente Arbeitsblatt-App.
+
+Keine echten Schülerantworten, Zugangsdaten oder vertraulichen Materialien in Repository, Testberichte oder Beispieldateien aufnehmen. Browserdaten können gelöscht werden; Sicherungen müssen außerhalb des Browserprofils aufbewahrt werden.

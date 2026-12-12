@@ -1,0 +1,10 @@
+{
+  "script": "test:app:interactive",
+  "command": "node apps/worksheet/test/interactive.mjs",
+  "start": "2026-12-12T11:01:48.319Z",
+  "end": "2026-12-12T11:02:00.828Z",
+  "node": "v24.23.0",
+  "exitCode": 0,
+  "stdout": "PASS generic import, CSS/root attributes, isolated parent/network, localStorage, copy and backup\nPASS plain duplicate/dynamic controls and recoverable state limit\nPASS interactive semantic PDF content\nPASS offline reopening with the server stopped chromium 151.0.7922.34\n",
+  "stderr": ""
+}

@@ -10,16 +10,23 @@
     "build": "node apps/security-lab/build.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
     "start": "node apps/security-lab/server.mjs",
-    "test": "node apps/security-lab/test/run.mjs && node apps/worksheet/test/model.test.ts && node apps/worksheet/test/pdf.test.ts",
+    "test": "node apps/security-lab/test/run.mjs && node apps/worksheet/test/model.test.ts && node apps/worksheet/test/pdf.test.ts && node apps/worksheet/test/interactive-import.test.ts",
     "test:browser": "node apps/security-lab/test/browser.mjs",
     "test:resources": "node apps/security-lab/test/resources.mjs",
     "build:app": "node apps/worksheet/build.mjs",
     "start:app": "node apps/worksheet/server.mjs",
-    "test:app:model": "node apps/worksheet/test/model.test.ts && node apps/worksheet/test/pdf.test.ts",
+    "test:app:model": "node apps/worksheet/test/model.test.ts && node apps/worksheet/test/pdf.test.ts && node apps/worksheet/test/interactive-import.test.ts",
+    "test:app:interactive": "node apps/worksheet/test/interactive.mjs",
+    "test:app:interactive:webkit": "node apps/worksheet/test/interactive.mjs --webkit",
+    "test:app:interactive:webkit:persistent": "node apps/worksheet/test/interactive.mjs --webkit --persistent",
     "test:app:repository": "node apps/worksheet/test/repository.mjs",
     "test:app": "node apps/worksheet/test/functional.mjs",
     "test:app:workflow": "node apps/worksheet/test/workflow.mjs",
     "test:app:smoke": "node apps/worksheet/test/smoke.mjs",
+    "test:app:pwa": "node apps/worksheet/test/pwa.mjs",
+    "test:app:pwa:webkit": "node apps/worksheet/test/pwa.mjs --webkit",
+    "test:app:pages-update": "node apps/worksheet/test/pages-update.mjs",
+    "test:app:pages-update:webkit": "node apps/worksheet/test/pages-update.mjs --webkit",
     "test:app:offline-state": "node apps/worksheet/test/offline-state.mjs"
   },
   "dependencies": {
@@ -29,7 +36,7 @@
   },
   "devDependencies": {
     "esbuild": "0.25.12",
-    "playwright": "1.57.0",
+    "playwright": "1.62.1",
     "typescript": "5.9.3"
   }
 }

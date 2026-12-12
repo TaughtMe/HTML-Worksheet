@@ -1,5 +1,11 @@
 # Arbeitsregeln
 
+## Megamind-Aufträge
+
+- Jeden Entwicklungsauftrag vor der Umsetzung in Megamind mit Risiko und beobachtbarem Abnahmeziel erfassen. Vom Projektordner aus `python -X utf8 tools/megamind/megamind.py liste` aufrufen; passende offene Aufgabe mit `kontext ID` lesen oder mit `neu TITEL --risiko niedrig|mittel|hoch --ziel ZIEL` anlegen.
+- Übergaben mit `weiter ID --phase PHASE --rolle ROLLE --notiz BEFUND` protokollieren. Vor Abschluss die Phase `prüfen` mit Rolle `goldfisch` ausführen; sie führt die Projektprüfungen aus `Megamind-Vault/checks.json` aus. Fehlgeschlagene oder nicht ausführbare Prüfungen halten den Auftrag offen. Erst nach bestandenen Prüfungen und erfülltem Abnahmeziel als abgeschlossen melden.
+- Einrichtung, Testvoraussetzungen und Befehle stehen in [docs/MEGAMIND.md](docs/MEGAMIND.md). Prüfbelege und offene Grenzen in der Aufgabenübergabe verlinken; bestehende unabhängige Sicherheitsreviews bleiben erforderlich.
+
 ## Umfang und Reihenfolge
 
 - **Aktuelle Nutzerpriorität (5. November 2026):** den funktionalen MVP-Durchstich vom lokalen Speichern über Wiederöffnen bis zu PDF/offline und der Arbeitsheft-UI vorantreiben. Diese Priorität ersetzt die frühere Blockierung „erst vollständiges G1/G3, dann UI“ für die Entwicklungsreihenfolge. Sie erteilt keine Sicherheits-, Realgeräte- oder Produktfreigabe; deren Schutzregeln und Nachweise bleiben bestehen. Siehe [MVP-Inventur und Abnahmegrenzen](docs/FUNCTIONAL-MVP-INVENTORY.md) sowie den aktuellen Plan.

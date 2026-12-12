@@ -1,0 +1,10 @@
+{
+  "script": "test:app:interactive:webkit",
+  "command": "node apps/worksheet/test/interactive.mjs --webkit",
+  "start": "2026-12-12T11:01:17.186Z",
+  "end": "2026-12-12T11:01:48.266Z",
+  "node": "v24.23.0",
+  "exitCode": 0,
+  "stdout": "PASS generic import, CSS/root attributes, isolated parent/network, localStorage, copy and backup\nPASS plain duplicate/dynamic controls and recoverable state limit\nPASS interactive semantic PDF content\nPASS offline reopening with the server stopped webkit 26.5\n",
+  "stderr": ""
+}

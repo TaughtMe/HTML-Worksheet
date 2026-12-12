@@ -6,8 +6,7 @@ import { PDFDocument } from 'pdf-lib';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { startAppServer } from '../server.mjs';
 import { functionalStages } from './functional-ci.mjs';
 import { captureApp, importWorksheet } from './functional-ui.mjs';
@@ -16,7 +15,9 @@ const engine = process.env.BROWSER_ENGINE ?? 'chromium', engines = { chromium, f
 if (!Object.hasOwn(engines, engine)) throw Error('Unknown BROWSER_ENGINE');
 const launchOptions = { headless: true, acceptDownloads: true };
 if (engine === 'chromium') { launchOptions.args = ['--no-sandbox']; if (process.env.CHROMIUM_PATH !== undefined) { if (!process.env.CHROMIUM_PATH) throw Error('Empty CHROMIUM_PATH'); launchOptions.executablePath = process.env.CHROMIUM_PATH; } else if (existsSync('/usr/bin/chromium')) launchOptions.executablePath = '/usr/bin/chromium'; }
-const profile = await mkdtemp(join(tmpdir(), 'worksheet-functional-')), results = [];
+// Keep Windows profile paths short: deep CacheStorage paths can fail even in a writable workspace.
+await mkdir('test-results', { recursive: true });
+const profile = await mkdtemp(resolve('test-results', 'f-')), results = [];
 const source = '<h1>Übung: Antworten erhalten</h1><p>Frage: Was wurde bearbeitet?</p><label>Text <input id="text" type="text"></label><label>Notizen <textarea id="area"></textarea></label><label>Auswahl <input id="check" type="checkbox"></label><fieldset id="group" data-ws-radio-group><legend>Radioauswahl</legend><label>A<input id="r1" name="group" type="radio"></label><label>B<input id="r2" name="group" type="radio"></label></fieldset><select id="one"><option value="a">Option A</option><option value="b">Option B</option></select><select id="many" multiple><option value="a">Option A</option><option value="b">Option B</option></select><button id="toggle" type="button" data-ws-action="toggle-checkbox" data-ws-target="check">Checkbox wechseln</button>';
 const sourceB = '<h2>Zweites Arbeitsblatt</h2><label>Antwort<input id="answer" type="text"></label><input id="check" type="checkbox"><button id="toggle" type="button" data-ws-action="toggle-checkbox" data-ws-target="check">Wechseln</button>';
 const notes = Array.from({ length: 180 }, (_, i) => `Antwortzeile ${i}: vollständig gespeichert.`).join('\n');
@@ -79,7 +80,9 @@ try {
     await prompt(page, 'Arbeitsheft hinzufügen', 'Mein Heft'); await prompt(page, 'Kapitel hinzufügen', 'Kapitel 1');
     await importWorksheet(page, { name: 'Fixture A.html', mimeType: 'text/html', buffer: Buffer.from(source) });
     await page.locator('.status-line').filter({ hasText: 'Revision 0' }).waitFor(); const frame = page.frameLocator('iframe');
-    await frame.locator('#text').fill('Antwort fürs PDF <b>keine Ausführung</b>'); await frame.locator('#area').fill(notes); await frame.locator('#r2').check(); await frame.locator('#one').selectOption('b'); await frame.locator('#many').selectOption(['a', 'b']); await frame.locator('#toggle').click();
+    await frame.locator('#text').fill('Antwort fürs PDF <b>keine Ausführung</b>'); await frame.locator('#area').fill(notes);
+    // Synchronize both scrolling surfaces before pointer activation; keep the exact checked-state assertion.
+    await page.locator('iframe').scrollIntoViewIfNeeded(); await frame.locator('#r2').scrollIntoViewIfNeeded(); await frame.locator('#r2').check(); await frame.locator('#one').selectOption('b'); await frame.locator('#many').selectOption(['a', 'b']); await frame.locator('#toggle').click();
     screenshots.push(...await captureApp(page, output));
     lastPdf = await pdf(page, 'online-answers.pdf', ['Übung: Antworten erhalten', 'Frage: Was wurde bearbeitet?', 'Antwort fürs PDF', 'Antwortzeile 179:', 'Ja (true)', 'r2', 'a, b']);
     const data = await library(page), sheet = data.instances.find(x => x.title === 'Fixture A'); firstId = sheet.id; initialState = data.revisions.find(x => x.instanceId === firstId && x.revision === sheet.headRevision).state;

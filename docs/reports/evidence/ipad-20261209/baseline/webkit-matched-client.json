@@ -1,0 +1,43 @@
+[
+  {
+    "engine": "2336",
+    "persistent": true,
+    "url": "http://127.0.0.1:65512/",
+    "executablePath": "<USER_HOME>/AppData/Local/ms-playwright/webkit-2336/Playwright.exe",
+    "profile": "<USER_HOME>\\Documents\\ChatGPT\\HTML Arbeitsblatt App\\HTML-Worksheet\\apps\\worksheet\\test-results\\webkit-environment\\profile-2336-1796773375106",
+    "nodeVersion": "v24.23.0",
+    "reportedVersion": "26.5",
+    "probe": {
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15",
+      "secure": true,
+      "initial": {
+        "keys": [
+          "http://127.0.0.1:65512/probe"
+        ],
+        "value": "probe",
+        "cacheNames": [
+          "cache-probe"
+        ]
+      },
+      "idb": "probe"
+    },
+    "afterReload": {
+      "keys": [
+        "http://127.0.0.1:65512/probe"
+      ],
+      "value": "probe",
+      "cacheNames": [
+        "cache-probe"
+      ]
+    },
+    "afterRestart": {
+      "keys": [
+        "http://127.0.0.1:65512/probe"
+      ],
+      "value": "probe",
+      "cacheNames": [
+        "cache-probe"
+      ]
+    }
+  }
+]

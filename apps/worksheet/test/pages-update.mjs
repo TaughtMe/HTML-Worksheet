@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { createServer } from 'node:http';
 import { chromium, webkit } from 'playwright';
 import pages from '../pages.mjs';
+import { PWA_ASSETS } from '../src/pwa.ts';
 
 async function buildRelease() {
   execFileSync(process.execPath, ['apps/worksheet/build.mjs']);
   const assets = new Map();
-  for (const path of ['/sw.js', '/app.js', '/shell-template.txt']) {
+  for (const { pagesFile } of PWA_ASSETS) {
+    const path = '/' + pagesFile;
     assets.set(path, await readFile('apps/worksheet/dist/pages' + path));
   }
   return { fetch: async url => new Response(assets.get(url.pathname), { status: assets.has(url.pathname) ? 200 : 404 }) };
@@ -22,11 +25,12 @@ const server = createServer(async (req, res) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = 'http://127.0.0.1:' + server.address().port;
-let browser;
+let context;
 try {
-  const engine = process.env.BROWSER_ENGINE === 'webkit' ? webkit : chromium;
-  browser = await engine.launch({ executablePath: process.env.BROWSER_EXECUTABLE || undefined });
-  const context = await browser.newContext();
+  const engine = process.argv.includes('--webkit') || process.env.BROWSER_ENGINE === 'webkit' ? webkit : chromium;
+  await mkdir('test-results', { recursive: true });
+  const profile = await mkdtemp(resolve('test-results', 'u-'));
+  context = await engine.launchPersistentContext(profile, { executablePath: process.env.BROWSER_EXECUTABLE || (engine === chromium ? process.env.CHROMIUM_PATH : undefined) });
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   const first = await page.goto(origin);
@@ -59,7 +63,7 @@ try {
   assert.equal(await page.frameLocator('iframe').locator('#text').inputValue(), 'Vor dem Update');
   console.log('PASS Pages UI, update with open worksheet, offline reload and saved answer', oldVersion, newVersion);
 } finally {
-  await browser?.close();
+  await context?.close();
   server.closeAllConnections();
   if (server.listening) await new Promise(resolve => server.close(resolve));
 }

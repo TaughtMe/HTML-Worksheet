@@ -66,6 +66,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   const backupInput = el('input', 'sr-only'); backupInput.type = 'file'; backupInput.accept = '.json,application/json'; backupInput.setAttribute('aria-label', 'Sicherungsdatei auswählen');
   toolbar.append(toolbarGrow, importInput, importButton, backupInput, backupIn, backupOut, newFolderButton);
   const errorBox = el('div', 'main-error'); errorBox.hidden = true; errorBox.setAttribute('role', 'alert');
+  const importNotice = el('p', 'card-meta'); importNotice.hidden = true;
   const prototypeNote = el('p', 'card-meta', 'Technischer MVP: vorerst nur Beispieldaten verwenden.');
   const heading = el('div', 'heading-row');
   const headingCopy = el('div');
@@ -102,7 +103,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     if (!latest?.busy && !latest?.openedId) location.reload();
   }, 'secondary');
   release.append(version, checkUpdate, reload, updateMessage);
-  main.append(toolbar, prototypeNote, errorBox, heading, saveStatus, sectionHead, containersGrid, worksheetsGrid, empty, runnerWrap, release);
+  main.append(toolbar, prototypeNote, errorBox, importNotice, heading, saveStatus, sectionHead, containersGrid, worksheetsGrid, empty, runnerWrap, release);
   shell.append(sidebar, main); root.append(shell);
   let latest: AppView | null = null;
 
@@ -147,6 +148,8 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     void invoke(() => work);
   }
   function render(view: AppView): void {
+    importNotice.hidden = !view.openedId || !view.importNotice;
+    importNotice.textContent = view.importNotice ?? '';
     updateMessage.textContent = (view.update?.message ?? '') + (view.update?.available && view.openedId ? ' Bitte zuerst das Blatt speichern und schließen.' : '');
     checkUpdate.disabled = !!view.update?.checking;
     reload.hidden = !view.update?.available;
