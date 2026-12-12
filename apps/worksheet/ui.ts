@@ -1,5 +1,6 @@
 import { sheetViewport } from './src/viewport.ts';
 import { chapterOrder, chronological, notebookOf } from './src/structure.ts';
+import { workbook } from './src/workbook.ts';
 import { example, promptFor } from './src/creator.ts';
 import type { AppActions, AppView, ContainerKind, ContainerView, MountedUi, WorksheetView } from './types.js';
 
@@ -27,7 +28,7 @@ function button(label: string, kind: string, action: () => void | Promise<void>,
   return node;
 }
 
-function creator(openExample: () => void) {
+function creator(openExample: (content: string, title: string) => void) {
   const dialog = el('dialog', 'creator');
   dialog.setAttribute('aria-labelledby', 'creator-heading');
   const title = el('h2', '', 'Arbeitsblatt erstellen');
@@ -70,7 +71,7 @@ function creator(openExample: () => void) {
     try { ok = document.execCommand('copy'); } catch { /* Leave the selection ready for manual copying. */ }
     notice.textContent = ok ? 'Kopiert. Jetzt in den KI-Chat einfügen.' : 'Text markiert. Wähle „Kopieren“ oder drücke Strg+C bzw. ⌘C.';
   }, 'primary');
-  const demo = button('Prozentlabor ausprobieren', 'open', () => { dialog.close(); openExample(); });
+  const demo = button('Prozentlabor ausprobieren', 'open', () => { dialog.close(); openExample(example, 'Prozentlabor'); });
   const download = button('Beispiel herunterladen', 'export', () => {
     const link = el('a');
     link.href = URL.createObjectURL(new Blob([example], { type: 'text/html;charset=utf-8' }));
@@ -80,7 +81,8 @@ function creator(openExample: () => void) {
   }, 'quiet');
   download.setAttribute('aria-label', 'Prozentlabor als HTML herunterladen');
   const promptRow = el('div', 'creator-head prompt-row'); promptRow.append(caption, copy);
-  const actions = el('div', 'creator-actions'); actions.append(demo, download);
+  const actions = el('div', 'creator-actions'); const guided = button('Kreis-Heft ausprobieren', 'notebook', () => { dialog.close(); openExample(workbook, 'Kreis-Heft'); }, 'primary');
+  actions.append(guided, demo, download);
   dialog.append(header, el('p', 'card-meta', 'Kopiere den Startprompt in einen KI-Chat. Speichere das Ergebnis als HTML-Datei und wähle „Blatt öffnen“. Die App sendet selbst keine Daten an eine KI.'),
     fields, formats, promptRow, preview, notice, actions);
   return dialog;
@@ -123,7 +125,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   const backupTools = el('div', 'backup-tools');
   const importInput = el('input', 'sr-only'); importInput.type = 'file'; importInput.accept = '.html,text/html'; importInput.setAttribute('aria-label', 'HTML-Arbeitsblatt auswählen');
   const importButton = button('Blatt öffnen', 'open', () => { importTarget = undefined; importInput.click(); });
-  const createDialog = creator(() => void invoke(() => actions.importWorksheet(new File([example], 'Prozentlabor.html', { type: 'text/html' }))));
+  const createDialog = creator((content, title) => void invoke(() => actions.importWorksheet(new File([content], title + '.html', { type: 'text/html' }))));
   const createButton = button('Erstellen', 'edit', () => createDialog.showModal(), 'primary');
   const newFolderButton = button('Ordner', 'add', () => showCreate('folder'), 'folder-add');
   sidebar.insertBefore(newFolderButton, storage);
@@ -154,6 +156,14 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   library.append(containersGrid, worksheetsGrid);
   const runnerWrap = el('section', 'runner-wrap'); runnerWrap.hidden = true;
   const runnerLabel = el('div', 'runner-label', 'Arbeitsblatt');
+  const strip = el('nav', 'book-strip');
+  strip.hidden = true;
+  strip.setAttribute('aria-label', 'Im Arbeitsheft blättern');
+  const before = el('button', '', '‹'), after = el('button', '', '›');
+  before.setAttribute('aria-label', 'Vorheriges Arbeitsblatt');
+  after.setAttribute('aria-label', 'Nächstes Arbeitsblatt');
+  const bookLocation = el('strong', ''), position = el('span', '');
+  strip.append(before, bookLocation, position, after);
   const editorActions = el('div', 'toolbar');
   const saveNow = button('Jetzt speichern', 'save', () => invoke(actions.saveNow));
   const workingCopy = button('Arbeitskopie anlegen', 'add', () => { if (latest?.openedId) return invoke(() => actions.copyWorksheet(latest!.openedId!)); });
@@ -205,7 +215,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   const width = button('An Breite anpassen', 'move', () => { sizing.width(); toggleDrawer(false); });
   const whole = button('Ganze Seite', 'sheet', () => { fit.click(); toggleDrawer(false); });
   const extra = el('div', 'extra-actions'); extra.append(whole, width, pageMode, sharePdf);
-  runnerWrap.append(editorActions, viewport);
+  runnerWrap.append(editorActions, viewport, strip);
   const release = el('footer', 'release');
   const version = el('details', 'display-version');
   version.append(el('summary', '', 'V.' + document.documentElement.dataset.displayVersion),
@@ -334,6 +344,32 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     const selected = items.find(c => c.id === view.selectedContainerId);
     const book = notebookOf(items, view.selectedContainerId);
     const pages = [...view.worksheets].sort(chronological);
+    function groupsOf(notebook: ContainerView) {
+      const sections = [notebook];
+      function collect(parent: string) {
+        for (const child of items.filter(c => c.kind === 'folder' && c.parentId === parent).sort(chapterOrder)) {
+          sections.push(child); collect(child.id);
+        }
+      }
+      collect(notebook.id);
+      return sections.map(section => ({ section, rows: pages.filter(w => w.containerId === section.id) }));
+    }
+    const current = pages.find(w => w.id === view.openedId);
+    const activeBook = current && notebookOf(items, current.containerId);
+    strip.hidden = true;
+    if (activeBook && current && !['error', 'conflict'].includes(view.save.state)) {
+      const order = groupsOf(activeBook).flatMap(group => group.rows);
+      const n = order.indexOf(current);
+      const chapter = items.find(c => c.id === current.containerId);
+      strip.hidden = n < 0 || order.length < 2;
+      bookLocation.textContent = activeBook.title + (chapter && chapter !== activeBook ? '  /  ' + chapter.title : '');
+      position.textContent = 'Blatt ' + (n + 1) + ' von ' + order.length;
+      for (const [control, target] of [[before, order[n - 1]], [after, order[n + 1]]] as const) {
+        control.disabled = view.busy || !target;
+        control.title = target?.title ?? '';
+        control.onclick = () => { if (target && !view.busy) void invoke(() => actions.openWorksheet(target.id)); };
+      }
+    }
     const loose = pages.filter(w => !notebookOf(items, w.containerId));
     if (!view.busy && view.openedId && !book) looseMode = true;
     if (!view.busy && (book || !loose.length)) looseMode = false;
@@ -415,14 +451,8 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
       loose.forEach((w, index) => worksheetsGrid.append(pageRow(w, index + 1)));
     }
     if (book) {
-      const chapters: ContainerView[] = [];
-      function collect(parent: string) {
-        for (const child of items.filter(c => c.kind === 'folder' && c.parentId === parent).sort(chapterOrder)) {
-          chapters.push(child); collect(child.id);
-        }
-      }
-      collect(book.id);
-      const groups = [book, ...chapters].map(section => ({ section, rows: pages.filter(w => w.containerId === section.id) }));
+      const groups = groupsOf(book);
+      const chapters = groups.slice(1).map(group => group.section);
       const total = groups.reduce((n, group) => n + group.rows.length, 0);
       const summary = el('div', 'book-summary');
       summary.append(el('span', 'card-meta', count(total) + ' · ' + chapters.length + ' Kapitel'));

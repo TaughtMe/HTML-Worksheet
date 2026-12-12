@@ -2,6 +2,16 @@ Stand: 12. Dezember 2026 (Europe/Berlin)
 
 # Entwicklungsstand
 
+## V.0.1.5 – Aufgabenansicht und geführtes Kreis-Heft
+
+Auftrag `b31030f9b9fc4bf485f4de00c10d7591`, Implementierung `2b7227b`, lokaler Build `20261212.170428.954`. [Bedienung](../apps/worksheet/README.md#geführtes-arbeiten), [Projektbefehle](../Megamind-Vault/checks.json), [Prüfprotokolle](../Megamind-Vault/Pruefungen/). Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0.
+
+- Alle 18 Befehle bestanden. Separater Sol-Planreview und Code-Review ohne offene kritische Blocker für diese Änderung. Freigaben werden im isolierten Dokument geprüft. Der Host empfängt einen begrenzten Status. Der Blattwechsel nutzt den vorhandenen Speicherablauf.
+- `npm run test:app:viewport` umfasst nun auch `workbook.mjs`. Geprüft wurden falsche und richtige Eingaben, Seitensperre, Korrektur, erneutes Öffnen, direkter Wechsel zwischen zwei Dateien, PDF-Text mit allen drei Beispielseiten und Wechsel der Stufe in der Kreis-Werkstatt. Die Breite der Skizze wird nach einer Korrektur zusätzlich geprüft.
+- Ergänzend in Chromium per simuliertem Wischen vor und nach Freigabe und nach erneuter Änderung geprüft. Bei 1024 × 768 wurden alle zehn Stationen der Originaldatei geöffnet. Neun Gruppen auf der Einstiegsstufe zeigten eine Aufgabe pro Seite. Station 8 hatte nur eine Aufgabe. Das Formen-Labor benötigt bei dieser Größe für die Gesamtansicht 46 % Zoom. Für mehr Platz ist die Breitenansicht verfügbar.
+- Ergänzend lief `node apps/worksheet/test/subjects.mjs` in Chromium und WebKit mit zwei unabhängigen HTML-Dateien ohne Vorlagenbezug. Deutsch mit dynamischen Satzgliedaufgaben, Englisch mit Auswahlfeld und bedingter Freigabe. Die Eingaben blieben beim Wechsel über die Kapitelgrenze sowie beim Wiederöffnen erhalten.
+- Keine Prüfung auf physischem iPad oder Android-Gerät, kein Versand an Dritte und keine unabhängige menschliche Sicherheitsabnahme. Eine PDF ist ein Textbericht und keine bearbeitbare Kopie. Bestehende Dateien erhalten keine automatisch erfundenen Bewertungsregeln.
+
 ## V.0.1.4 – Blättern in mehrseitigen HTML-Dateien
 
 Auftrag `2c7c9a77cd784a64aa28439a8ab8160d`, Implementierung `7e952c3`, Prüfstand `88fc47b`. [Bedienung und Seitenmarker](../apps/worksheet/README.md#mehrseitige-html-blätter), [Projektbefehle](../Megamind-Vault/checks.json), [Prüfprotokolle](../Megamind-Vault/Pruefungen/). Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0.

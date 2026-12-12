@@ -62,8 +62,9 @@ function measureSheet() {
     const overflow = root.scrollWidth > innerWidth;
     const width = retryWidth && !overflow ? 1 : bound(Math.max(innerWidth, root.scrollWidth));
     const index = pages?.index ?? 0, count = pages?.count ?? 0;
+    const gate = pages?.gate ?? 'free';
     const single = index > 0 || document.querySelectorAll('[data-worksheet-page], .page, .a4, .sheet').length === 1;
-    const key = [innerWidth, width, height, single, index, count].join('/');
+    const key = [innerWidth, width, height, single, index, count, gate].join('/');
     lastFrameHeight = innerHeight;
     lastHeight = height;
     lastRaw = raw;
@@ -74,12 +75,12 @@ function measureSheet() {
     expanded = overflow || (expanded && !retryWidth);
     retryWidth = false;
     previous = key;
-    try { send('SHEET_SIZE', { width, height, single, index, count }); } catch { stop(); }
+    try { send('SHEET_SIZE', { width, height, single, index, count, gate }); } catch { stop(); }
   }
   function schedule() {
     if (timer === undefined && phase === 'active') timer = setTimeout(measure, Math.max(0, 500 - (performance.now() - last)));
   }
-  if (interactive) pages = worksheetPages(() => {
+  function refreshPages() {
     // A quick swipe back can coalesce with a button command. Acknowledge even
     // when the final index and dimensions equal the previous report.
     previous = '';
@@ -87,18 +88,23 @@ function measureSheet() {
     retryWidth = expanded;
     clearTimeout(timer);
     timer = setTimeout(measure, Math.max(0, 180 - (performance.now() - last)));
-  });
+  }
+  if (interactive) pages = worksheetPages(refreshPages);
   const observer = new ResizeObserver(schedule);
   observer.observe(document.body);
   // Reprobe at the available width after removing a previously overflowing element.
   const removals = new MutationObserver(records => {
-    if (pages && !pages.intact()) { pages.dispose(); pages = undefined; schedule(); }
+    if (interactive && records.some(r => r.type === 'childList' && (r.addedNodes.length || r.removedNodes.length))) {
+      if (pages && !pages.intact()) { pages.dispose(); pages = undefined; refreshPages(); }
+      if (!pages && document.querySelector('.tasks > .task, [data-worksheet-page]')) pages = worksheetPages(refreshPages);
+    }
+    if (pages && records.some(r => r.attributeName === 'data-worksheet-locked')) pages.reconcile();
     if (expanded && records.some(record => record.type === 'attributes' || Array.from(record.removedNodes).some(node => node.nodeType === 1))) {
       retryWidth = true;
       schedule();
     }
   });
-  removals.observe(document.body, { childList: true, subtree: true, attributeFilter: ['hidden', 'class', 'style', 'open'] });
+  removals.observe(document.body, { childList: true, subtree: true, attributeFilter: ['hidden', 'class', 'style', 'open', 'data-worksheet-locked'] });
   window.addEventListener('resize', schedule);
   stopMeasuring = () => { observer.disconnect(); removals.disconnect(); clearTimeout(timer); window.removeEventListener('resize', schedule); };
   schedule();

@@ -54,7 +54,7 @@ export function sheetViewport(viewport: HTMLElement, mount: HTMLElement, fit: HT
   });
   frames.observe(mount, { childList: true });
   return {
-    measure(target: HTMLIFrameElement, width: number, height: number, isSingle: boolean, index: number, count: number, show: (index: number) => void) {
+    measure(target: HTMLIFrameElement, width: number, height: number, isSingle: boolean, index: number, count: number, gate: 'free' | 'guided' | 'locked', show: (index: number) => void) {
       if (frame !== target || !mount.contains(target)) return;
       function turn(to: number) {
         if (waiting || target !== frame) return;
@@ -63,17 +63,21 @@ export function sheetViewport(viewport: HTMLElement, mount: HTMLElement, fit: HT
       }
       waiting = false;
       pager.hidden = !index;
-      toggle.hidden = !count;
+      toggle.hidden = !count || gate !== 'free';
       toggle.textContent = index ? 'Fortlaufend scrollen' : 'Einzelseiten anzeigen';
       toggle.onclick = () => turn(index ? 0 : remembered);
       label.textContent = index ? index + ' / ' + count : '';
-      back.disabled = index <= 1; next.disabled = index >= count;
+      back.disabled = index <= 1; next.disabled = index >= count || gate === 'locked';
+      next.title = gate === 'locked' ? 'Löse zuerst die Aufgabe auf dieser Seite.' : 'Nächste Seite';
+      label.title = next.title;
+      label.classList.toggle('locked', gate === 'locked');
       back.onclick = () => turn(index - 1);
       next.onclick = () => turn(index + 1);
       if (current !== index) {
         if (index) remembered = index;
         current = index;
-        mode = 'auto'; viewport.scrollLeft = 0;
+        if (mode !== 'width') mode = 'auto';
+        viewport.scrollLeft = 0;
       }
       contentHeight = height; contentWidth = width; single = isSingle;
       layout();

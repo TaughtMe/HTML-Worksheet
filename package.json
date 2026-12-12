@@ -1,6 +1,6 @@
 {
   "name": "html-worksheet-security-lab",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "type": "module",
   "engines": {
@@ -26,7 +26,7 @@
     "test:app:smoke": "node apps/worksheet/test/smoke.mjs",
     "test:app:pwa": "node apps/worksheet/test/pwa.mjs",
     "test:app:pwa:webkit": "node apps/worksheet/test/pwa.mjs --webkit",
-    "test:app:viewport": "node apps/worksheet/test/viewport.mjs",
+    "test:app:viewport": "node apps/worksheet/test/viewport.mjs && node apps/worksheet/test/workbook.mjs",
     "test:app:pages-update": "node apps/worksheet/test/pages-update.mjs",
     "test:app:pages-update:webkit": "node apps/worksheet/test/pages-update.mjs --webkit",
     "test:app:offline-state": "node apps/worksheet/test/offline-state.mjs"

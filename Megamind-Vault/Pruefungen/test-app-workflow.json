@@ -1,8 +1,8 @@
 {
   "script": "test:app:workflow",
   "command": "node apps/worksheet/test/workflow.mjs",
-  "start": "2026-12-12T16:53:03.790Z",
-  "end": "2026-12-12T16:53:10.048Z",
+  "start": "2026-12-12T17:04:48.835Z",
+  "end": "2026-12-12T17:04:55.366Z",
   "node": "v24.23.0",
   "exitCode": 0,
   "stdout": "PASS beforeunload warns during the quiet debounce before a host candidate exists\nPASS pending native IDB commit locks editing; abort preserves the last possible input for working copy\nPASS foreign deletion including template GC still permits atomic rescue from bound source and candidate\nPASS PDF remains bound to its own confirmed snapshot when a competing transaction commits before any repo reread\n",

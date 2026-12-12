@@ -156,3 +156,12 @@ button[aria-label="PDF herunterladen"] .sheet-symbol{font-size:13px;font-weight:
 .page-turner[hidden],.extra-actions>button[hidden]{display:none}
 html:has(.reading .page-turner:not([hidden])){overscroll-behavior-x:none}
 .runner-wrap>.toolbar:has(.page-turner:not([hidden]))>button{flex:0 0 auto}
+
+.book-strip:not([hidden]){display:flex;align-items:center;justify-content:center;flex:none;gap:14px;background:var(--paper);border-top:1px solid var(--line);font-size:13px;padding:0 6px}
+.book-strip strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.book-strip span{white-space:nowrap;color:var(--accent-dark);font-variant-numeric:tabular-nums}
+.book-strip button{background:transparent;font:24px/1 system-ui;color:var(--accent-dark);min-height:40px;min-width:44px}
+.book-strip button:disabled{opacity:.3}
+.book-strip button:enabled:hover{background:#e7efe7}
+.reader-position.locked:before{content:'●';color:#b4761e;margin-right:5px}
+@media(max-width:550px){.book-strip:not([hidden]){gap:6px}}

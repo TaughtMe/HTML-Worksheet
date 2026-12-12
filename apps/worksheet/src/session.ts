@@ -7,7 +7,7 @@ import { normalizeInteractive } from './interactive-import.ts';
 import { unpackInteractive } from './interactive-state.ts';
 declare const __RUNNER_SOURCE__: string;
 type Opened = Awaited<ReturnType<Repository['read']>>;
-interface Hooks { measure?(frame: HTMLIFrameElement, width: number, height: number, single: boolean, index: number, count: number, show: (index: number) => void): void; saving(): void; confirmed(revision: number): void; failed(code: string): void }
+interface Hooks { measure?(frame: HTMLIFrameElement, width: number, height: number, single: boolean, index: number, count: number, gate: 'free' | 'guided' | 'locked', show: (index: number) => void): void; saving(): void; confirmed(revision: number): void; failed(code: string): void }
 export interface ConfirmedSnapshot { revision: number; state: State }
 interface Snapshot { requestId: number; crossed: boolean; resolve: (snapshot: ConfirmedSnapshot) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
 const literal = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
@@ -54,11 +54,11 @@ export class DurableSession {
     try {
       const x = decode(event.data, event.ports, this.inputBudget), p = x.payload; check(x.sessionId === this.sessionId && x.seq === ++this.input, 'PROTOCOL');
       if (x.type === 'SHEET_SIZE' && this.hooks.measure && this.phase === 'active'
-        && exact(p, ['width', 'height', 'single', 'index', 'count']) && positive(p.width) && p.width <= 65536
+        && exact(p, ['width', 'height', 'single', 'index', 'count', 'gate']) && ['free', 'guided', 'locked'].includes(p.gate) && positive(p.width) && p.width <= 65536
         && positive(p.height) && p.height <= 65536 && typeof p.single === 'boolean'
         && Number.isSafeInteger(p.count) && (p.count === 0 || p.count >= 2 && p.count <= 200)
         && Number.isSafeInteger(p.index) && p.index >= 0 && p.index <= p.count && (!p.index || p.single)) {
-        this.hooks.measure(this.frame, p.width, p.height, p.single, p.index, p.count, index => {
+        this.hooks.measure(this.frame, p.width, p.height, p.single, p.index, p.count, p.gate, index => {
           if (this.phase !== 'active' || !Number.isSafeInteger(index) || index < 0 || index > p.count) return;
           try { this.send('SHOW_PAGE', { index }); } catch { this.close('PROTOCOL'); }
         });

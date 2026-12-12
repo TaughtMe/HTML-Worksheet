@@ -1,10 +1,10 @@
 {
   "script": "test:app:viewport",
-  "command": "node apps/worksheet/test/viewport.mjs",
-  "start": "2026-12-12T16:51:47.999Z",
-  "end": "2026-12-12T16:52:09.439Z",
+  "command": "node apps/worksheet/test/viewport.mjs && node apps/worksheet/test/workbook.mjs",
+  "start": "2026-12-12T17:08:12.845Z",
+  "end": "2026-12-12T17:08:47.739Z",
   "node": "v24.23.0",
   "exitCode": 0,
-  "stdout": "chromium 151.0.7922.34 fit, rotation, pointer, zoom, shrink, paging, swipe, reopen, scroll mode, long pages, vh stable\nwebkit 26.5 fit, rotation, pointer, zoom, shrink, paging, swipe, reopen, scroll mode, long pages, vh stable\n",
+  "stdout": "chromium 151.0.7922.34 fit, rotation, pointer, zoom, shrink, paging, swipe, reopen, scroll mode, long pages, vh stable\nwebkit 26.5 fit, rotation, pointer, zoom, shrink, paging, swipe, reopen, scroll mode, long pages, vh stable\nchromium PASS local guidance, validation, resume, book navigation, PDF and dynamic task pages\nwebkit PASS local guidance, validation, resume, book navigation, PDF and dynamic task pages\n",
   "stderr": ""
 }

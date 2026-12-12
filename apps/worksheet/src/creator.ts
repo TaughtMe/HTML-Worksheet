@@ -13,6 +13,8 @@ Didaktik und Bedienung
 
 Seitenaufbau
 • Gliedere längere Blätter in einzelne Seiten. Verwende pro Seite ein direkt benachbartes <section data-worksheet-page> im selben main. Jede Seite soll als Ganzes gut lesbar sein. Halte Aufgaben, Eingaben und zugehörige Rückmeldung zusammen.
+• Gestalte jede Seite wie eine Heftseite mit Kapitel, kurzer Überschrift, anschaulichem Material, Platz für die eigene Lösung und direkter Rückmeldung. Verwende kurze Aufgabenblöcke und keine langen Listen untereinander. Nutze das Querformat für zwei Spalten. Vermeide starre Höhen und eigene Scrollbereiche.
+• Für einen geführten Lernweg setze data-worksheet-locked auf die jeweilige Seite, bis die vereinbarte Bedingung erfüllt ist. Zeige den Lernenden die Bedingung, eine Prüfen-Schaltfläche und gestufte Hilfen. Entferne das Attribut bei Erfolg. Setze beim Laden anhand des lokal gespeicherten Fortschritts auf der ersten offenen Seite data-worksheet-start. Lass die letzte Seite frei und gib dort einen Hinweis zum lokalen Speichern und freiwilligen PDF-Teilen über die App.
 • Lass alle Seiten im HTML sichtbar. Die App übernimmt das Blättern. Verwende eindeutige Feldnamen über alle Seiten hinweg und data-no-swipe auf eigenen Wisch- oder Zeichenflächen.
 
 Technische Regeln

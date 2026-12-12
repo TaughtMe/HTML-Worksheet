@@ -31,7 +31,18 @@ Die App erkennt beim Öffnen 2 bis 200 sichtbare Seitenelemente mit demselben di
 
 Auch die Klassen `.page`, `.a4`, `.sheet`, `.worksheet-page` und `.print-page` werden erkannt. Verschachtelte Marker ergeben keine zusätzlichen Seiten. Bei unmarkiertem Fließtext, versteckten Registern oder bloßen Druckumbrüchen ist keine automatische Aufteilung vorgesehen. Elemente außerhalb der Seiten bleiben sichtbar. Die Seitengrenzen gelten innerhalb einer Datei.
 
-Auf freier Fläche nach links zur nächsten Seite wischen, nach rechts zurück. Als Alternative dienen die Pfeile neben der Seitenzahl. Eigene Gestenbereiche mit `data-no-swipe` markieren. Unter „Weitere Aktionen“ schaltet „Fortlaufend scrollen“ auf die Gesamtansicht, „Einzelseiten anzeigen“ zurück zur zuletzt gewählten Seite. Beim erneuten Öffnen startet das Blatt auf Seite 1. Der PDF-Textbericht erfasst im Rahmen der bestehenden Größenlimits auch die vom Leser ausgeblendeten Seiten.
+Auf freier Fläche nach links zur nächsten Seite wischen, nach rechts zurück. Als Alternative dienen die Pfeile neben der Seitenzahl. Eigene Gestenbereiche mit `data-no-swipe` markieren. Unter „Weitere Aktionen“ schaltet „Fortlaufend scrollen“ auf die Gesamtansicht, „Einzelseiten anzeigen“ zurück zur zuletzt gewählten Seite. Beim erneuten Öffnen startet das Blatt ohne eigene Startmarkierung auf Seite 1. Der PDF-Textbericht erfasst im Rahmen der bestehenden Größenlimits auch die vom Leser ausgeblendeten Seiten.
+
+### Geführtes Arbeiten
+
+Die Seiten und Freigaben sind fachunabhängig. Beispielsweise kann eine Englischaufgabe eine Auswahl auswerten, während ein Deutschblatt Platz für eine Begründung bietet. Die Bewertung legt die HTML-Datei fest. Die App wertet Freitext nicht selbst aus. Zwei einfache Beispiele für das HTML-Format sind im [Fächertest](test/subjects.mjs) enthalten.
+
+Mit „Erstellen“ und „Kreis-Heft ausprobieren“ wird eine eigene lokale Arbeitskopie im ausgewählten Bereich angelegt. Radius und Umfang werden mit Rückmeldung geprüft. Die dritte Seite enthält eine offene Begründung und eine Musterlösung zum Selbstvergleich. Die App speichert die Antworten lokal im aktuellen Browserprofil. „PDF teilen“ ruft, wenn unterstützt, die Systemauswahl auf. Andernfalls lädt die App den Textbericht herunter. Eine automatische Abgabe erfolgt nicht. Für die spätere Bearbeitung ist die Sicherung vorgesehen.
+
+- Die obere Navigation blättert innerhalb einer Datei. Bei mindestens zwei Dateien im Heft springt die untere Leiste zum vorherigen oder nächsten Arbeitsblatt in Kapitelreihenfolge. Der Wechsel wartet auf die lokale Speicherbestätigung.
+- Ohne explizite Seiten erkennt die App Gruppen von 2 bis 200 sichtbaren `.tasks > .task` mit gemeinsamem Elternknoten. Das funktioniert auch beim Nachladen von Stationen. „Fortlaufend scrollen“ zeigt die gesamte Gruppe. In der Kreis-Werkstatt bleiben Aufgabenprüfung und Stufenwahl Teil der Originaldatei.
+- Für geführte HTML-Blätter begrenzt das Attribut `data-worksheet-locked` das Blättern auf die erste gesperrte Seite einschließlich. Vorherige Seiten sind erreichbar. Solange eine Sperre besteht, ist die fortlaufende Ansicht deaktiviert. Das Blatt entfernt das Attribut bei Erfolg und setzt es bei Bedarf nach einer Korrektur neu. Das ist eine Lernhilfe und kein Prüfungsschutz.
+- Beim Laden markiert `data-worksheet-start` die gewünschte Einstiegsseite. Sie wird höchstens bis zur ersten Sperre geöffnet. Das Blatt rekonstruiert beide Attribute über seine lokal gespeicherten Werte, wie im [Kreis-Heft](src/workbook.ts).
 
 ## Hefte und Kapitel
 
