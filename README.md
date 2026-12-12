@@ -18,6 +18,8 @@ npm run start:app
 
 ## Ausprobieren und vorbereiten
 
+Über **Erstellen** kannst du einen [Startprompt vorbereiten](apps/worksheet/README.md#arbeitsblätter-erstellen), das Prozentlabor direkt ausprobieren oder als HTML-Vorlage herunterladen. Unten zeigt die App die Versionsnummer. Ein Klick darauf zeigt die technische Buildnummer.
+
 - [iPad-Probelauf und Unterrichtsvorbereitung](docs/IPAD-PROBELAUF.md)
 - [Funktionen, Formate und technische Grenzen](apps/worksheet/README.md)
 - [Beispielarbeitsblatt ohne externe Ressourcen](tests/fixtures/demo-strict-fields.html)

@@ -1,3 +1,4 @@
+import { example, promptFor } from './src/creator.ts';
 import type { AppActions, AppView, ContainerKind, ContainerView, MountedUi, WorksheetView } from './types.js';
 
 const icon = (name: string): string => ({
@@ -21,6 +22,65 @@ function button(label: string, kind: string, action: () => void | Promise<void>,
   node.append(glyph, document.createTextNode(label));
   node.addEventListener('click', () => { void action(); });
   return node;
+}
+
+function creator(openExample: () => void) {
+  const dialog = el('dialog', 'creator');
+  dialog.setAttribute('aria-labelledby', 'creator-heading');
+  const title = el('h2', '', 'Arbeitsblatt erstellen');
+  title.id = 'creator-heading';
+  const header = el('div', 'creator-head');
+  const dismiss = el('button', 'quiet', '×');
+  dismiss.type = 'button'; dismiss.setAttribute('aria-label', 'Dialog schließen');
+  dismiss.onclick = () => dialog.close();
+  header.append(title, dismiss);
+  const fields = el('div', 'creator-fields');
+  function field(label: string, placeholder: string) {
+    const wrapper = el('label', '', label);
+    const input = el('input'); input.placeholder = placeholder; input.maxLength = 200;
+    wrapper.append(input); fields.append(wrapper);
+    return input;
+  }
+  const topic = field('Thema', 'z. B. Prozentrechnung');
+  const level = field('Lerngruppe', 'z. B. 8. Klasse Mittelschule');
+  const goal = field('Lernziel', 'z. B. Rabatte im Alltag berechnen und erklären');
+  const formats = el('fieldset');
+  formats.append(el('legend', '', 'Welche Elemente passen zum Thema?'));
+  const options = ['Selbstkontrolle', 'Gestufte Tipps', 'Lückentext', 'Zuordnen', 'Quiz', 'Zeichenfläche', 'Interaktive Grafik', 'Simulation', 'Lernstationen'].map((name, i) => {
+    const label = el('label'), box = el('input');
+    box.type = 'checkbox'; box.value = name; box.checked = i < 2;
+    label.append(box, document.createTextNode(name)); formats.append(label); return box;
+  });
+  const preview = el('textarea');
+  preview.readOnly = true; preview.id = 'creator-prompt'; preview.rows = 7;
+  const caption = el('label', '', 'Startprompt'); caption.htmlFor = preview.id;
+  const notice = el('span', 'card-meta'); notice.setAttribute('role', 'status');
+  function refresh() {
+    preview.value = promptFor(topic.value, level.value, goal.value, options.filter(b => b.checked).map(b => b.value));
+    notice.textContent = '';
+  }
+  fields.oninput = formats.onchange = refresh;
+  refresh();
+  const copy = button('Prompt kopieren', 'sheet', () => {
+    preview.focus(); preview.select(); preview.setSelectionRange(0, preview.value.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { /* Leave the selection ready for manual copying. */ }
+    notice.textContent = ok ? 'Kopiert. Jetzt in den KI-Chat einfügen.' : 'Text markiert. Wähle „Kopieren“ oder drücke Strg+C bzw. ⌘C.';
+  }, 'primary');
+  const demo = button('Prozentlabor ausprobieren', 'open', () => { dialog.close(); openExample(); });
+  const download = button('Beispiel herunterladen', 'export', () => {
+    const link = el('a');
+    link.href = URL.createObjectURL(new Blob([example], { type: 'text/html;charset=utf-8' }));
+    link.download = 'Prozentlabor.html';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  }, 'quiet');
+  download.setAttribute('aria-label', 'Prozentlabor als HTML herunterladen');
+  const promptRow = el('div', 'creator-head prompt-row'); promptRow.append(caption, copy);
+  const actions = el('div', 'creator-actions'); actions.append(demo, download);
+  dialog.append(header, el('p', 'card-meta', 'Kopiere den Startprompt in einen KI-Chat. Speichere das Ergebnis als HTML-Datei und wähle „Blatt öffnen“. Die App sendet selbst keine Daten an eine KI.'),
+    fields, formats, promptRow, preview, notice, actions);
+  return dialog;
 }
 
 function statusLabel(status: WorksheetView['status']): string {
@@ -60,11 +120,13 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   const toolbarGrow = el('div', 'grow');
   const importInput = el('input', 'sr-only'); importInput.type = 'file'; importInput.accept = '.html,text/html'; importInput.setAttribute('aria-label', 'HTML-Arbeitsblatt auswählen');
   const importButton = button('Blatt öffnen', 'open', () => importInput.click());
-  const newFolderButton = button('Neu', 'add', () => showCreate('folder'), 'primary');
+  const createDialog = creator(() => void invoke(() => actions.importWorksheet(new File([example], 'Prozentlabor.html', { type: 'text/html' }))));
+  const createButton = button('Erstellen', 'edit', () => createDialog.showModal(), 'primary');
+  const newFolderButton = button('Neu', 'add', () => showCreate('folder'));
   const backupOut = button('Sicherung exportieren', 'export', actions.exportBackup);
   const backupIn = button('Sicherung importieren', 'import', () => backupInput.click());
   const backupInput = el('input', 'sr-only'); backupInput.type = 'file'; backupInput.accept = '.json,application/json'; backupInput.setAttribute('aria-label', 'Sicherungsdatei auswählen');
-  toolbar.append(toolbarGrow, importInput, importButton, backupInput, backupIn, backupOut, newFolderButton);
+  toolbar.append(createButton, importInput, importButton, newFolderButton, toolbarGrow, backupInput, backupIn, backupOut);
   const errorBox = el('div', 'main-error'); errorBox.hidden = true; errorBox.setAttribute('role', 'alert');
   const importNotice = el('p', 'card-meta'); importNotice.hidden = true;
   const prototypeNote = el('p', 'card-meta', 'Technischer MVP: vorerst nur Beispieldaten verwenden.');
@@ -96,7 +158,9 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   const runnerMount = el('div', 'runner-mount');
   runnerWrap.append(runnerLabel, editorActions, runnerMount);
   const release = el('footer', 'release');
-  const version = el('span', 'card-meta', 'Version ' + document.documentElement.dataset.appVersion);
+  const version = el('details', 'display-version');
+  version.append(el('summary', '', 'V.' + document.documentElement.dataset.displayVersion),
+    el('span', 'card-meta', 'Build ' + document.documentElement.dataset.appVersion));
   const updateMessage = el('span', 'card-meta'); updateMessage.setAttribute('role', 'status');
   const checkUpdate = button('Nach Updates suchen', 'search', actions.checkUpdate, 'quiet');
   const reload = button('Neue Version öffnen', 'open', () => {
@@ -104,7 +168,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   }, 'secondary');
   release.append(version, checkUpdate, reload, updateMessage);
   main.append(toolbar, prototypeNote, errorBox, importNotice, heading, saveStatus, sectionHead, containersGrid, worksheetsGrid, empty, runnerWrap, release);
-  shell.append(sidebar, main); root.append(shell);
+  shell.append(sidebar, main); root.append(shell, createDialog);
   let latest: AppView | null = null;
 
   async function invoke(work: () => Promise<void>): Promise<void> {
@@ -161,7 +225,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     storage.dataset.ready = String(view.offline.ready);
     importInput.onchange = () => { const file = importInput.files?.[0]; if (file) void invoke(() => actions.importWorksheet(file)); importInput.value = ''; };
     backupInput.onchange = () => { const file = backupInput.files?.[0]; if (file) void invoke(() => actions.importBackup(file)); backupInput.value = ''; };
-    for (const btn of [importButton, newFolderButton, backupIn, backupOut, createNotebook, createChapter]) btn.disabled = view.busy;
+    for (const btn of [createButton, importButton, newFolderButton, backupIn, backupOut, createNotebook, createChapter]) btn.disabled = view.busy;
     for (const btn of [saveNow, workingCopy, pdf, sharePdf, close]) btn.disabled = view.busy || !view.openedId;
     const selected = view.containers.find(c => c.id === view.selectedContainerId);
     title.textContent = view.openedId ? view.openedTitle : selected?.title ?? 'Alle Arbeitsblätter';

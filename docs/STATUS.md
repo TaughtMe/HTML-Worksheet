@@ -2,6 +2,14 @@ Stand: 12. Dezember 2026 (Europe/Berlin)
 
 # Entwicklungsstand
 
+## V.0.1.1 · Arbeitsblätter erstellen
+
+Am 12. Dezember 2026 bestanden auf `65e0444` alle 16 [Projektprüfungen](../Megamind-Vault/checks.json) mit gesetztem `WORKSHEET_HTML` für die Kreis-Werkstatt. [Prüfprotokolle](../Megamind-Vault/Pruefungen/). Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0. Auftrag `c510df08dfbd4aabae2c424c5e2ef75c`.
+
+Die [Anleitung](../apps/worksheet/README.md#arbeitsblätter-erstellen) beschreibt die Versionsanzeige, den lokalen Prompt und das Prozentlabor. Die interaktiven Läufe prüften Promptparameter, Rückmeldung beim Kopieren, HTML-Download, SVG, Canvas, Tipps und mehrzeilige Klartextantworten nach Wiederöffnen und Sicherungsimport. Chromium-Layoutkontrolle bei 320, 390, 768, 820, 1024 und 1280 px ohne horizontales Überlaufen. Der separate Sol-Review fand verlorene Zeilenumbrüche bei ausgeblendeten Feldern und gemischten Textblöcken. Beide Fälle sind in `c745f3f` korrigiert und getestet. Der erste Integrationslauf fand sechs verbliebene Rechenweg-Zustände beim Zurücksetzen der Kreis-Werkstatt. `65e0444` entfernt gezielt die zugehörigen Zustände. Unabhängige Hinweise bleiben erhalten. Deltareview ohne weiteren Blocker.
+
+Keine Erweiterung der Netzwerk-, Zwischenablage- oder Sandboxrechte. Keine Garantie für beliebige KI-Ausgaben, keine echte iPad-Prüfung oder menschliche Sicherheitsabnahme. Die nachfolgenden Abschnitte dokumentieren frühere Entwicklungsstände.
+
 ## Interaktive Arbeitsblätter und iPad-Vorbereitung
 
 Alle 16 Projektprüfungen bestanden mit der Originaldatei `kreis-werkstatt.html` auf `ba671e3` (Prüfprotokolle im Commit `e9ca726`). Der direkte Schließvorgang erfasst auch Formularänderungen, die ein Skript während des Schreibens ohne Eingabeereignis ausführt. Bei anhaltenden Änderungen bleibt das Blatt nach vier Versuchen geöffnet. Der separate Sol-Review fand die Lücke in `6db0286` und bestätigte die Korrektur in `7f939ea`. [Prüfbericht und Grenzen](reports/INTERACTIVE-IPAD.md).

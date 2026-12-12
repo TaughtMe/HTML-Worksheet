@@ -3,7 +3,7 @@ import type { State } from '../../security-lab/src/contract.ts';
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 // Kreis-Werkstatt v1 resets from its home screen by replacing tasks with {}.
-// Its detached numeric fields must not repopulate the newly cleared tasks.
+// Its detached numeric fields and solution panels must not repopulate the newly cleared tasks.
 function clearResetFields(before: string | undefined, after: string | null, fields: Map<string, unknown>) {
   if (!before || !after) return;
   const tasks = (raw: string) => {
@@ -17,7 +17,8 @@ function clearResetFields(before: string | undefined, after: string | null, fiel
   const previous = new Set(tasks(before));
   if (!previous.size) return;
   for (const key of fields.keys()) {
-    const match = /^id:in-(s(?:[1-9]|10)l[1-3][a-z])-\d+:0$/.exec(key);
+    const match = /^id:in-(s(?:[1-9]|10)l[1-3][a-z])-\d+:0$/.exec(key)
+      ?? /^details:weg-(s(?:[1-9]|10)l[1-3][a-z])$/.exec(key);
     if (match && previous.has(match[1])) fields.delete(key);
   }
 }
@@ -91,6 +92,53 @@ export function interactiveAdapter(initialStorage: [string, string][], changed: 
       else if (typeof value === 'string') element.value = value;
     }
   }
+  // Keep the new keys independent of legacy form keys and occurrence counters.
+  const extras = 'details[id], [contenteditable="plaintext-only"][id]';
+  function extraKey(node: HTMLElement) {
+    return (node instanceof HTMLDetailsElement ? 'details:' : 'editable:') + node.id;
+  }
+  function extraValue(node: HTMLElement) {
+    if (node instanceof HTMLDetailsElement) return node.open;
+    // innerText loses line boundaries in closed details. Read the plain editor's
+    // native line containers and BRs independently of layout or visibility.
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    const parts: string[] = [];
+    const block = (value: Node | null) => value instanceof HTMLDivElement || value instanceof HTMLParagraphElement;
+    for (let child = walker.nextNode(); child; child = walker.nextNode()) {
+      if (child.previousSibling && (block(child) || block(child.previousSibling))) parts.push('\n');
+      if (child.nodeType === Node.TEXT_NODE) parts.push(child.nodeValue ?? '');
+      else if (child instanceof HTMLBRElement) {
+        const placeholder = !child.previousSibling && !child.nextSibling &&
+          (child.parentNode === node || child.parentNode instanceof HTMLDivElement || child.parentNode instanceof HTMLParagraphElement);
+        if (!placeholder) parts.push('\n');
+      }
+    }
+    return parts.join('');
+  }
+  function syncExtras(restore: boolean) {
+    for (const node of document.querySelectorAll<HTMLElement>(extras)) {
+      if (!node.id || !(node instanceof HTMLElement)) continue;
+      const key = extraKey(node);
+      if (!restore) { controlValues.set(key, extraValue(node)); continue; }
+      if (restoredControls.has(node)) continue;
+      restoredControls.add(node);
+      const value = controlValues.get(key);
+      if (node instanceof HTMLDetailsElement) {
+        if (typeof value === 'boolean') node.open = value;
+      } else if (typeof value === 'string') node.innerText = value;
+    }
+  }
+  function rememberExtra(event: Event) {
+    if (restoring || readOnly || !(event.target instanceof Element)) return;
+    const node = event.target.closest(event.type === 'toggle' ? 'details[id]' : '[contenteditable="plaintext-only"][id]');
+    if (!(node instanceof HTMLElement) || !node.id || (event.type === 'toggle' && event.target !== node)) return;
+    const key = extraKey(node), value = extraValue(node);
+    if (controlValues.get(key) === value) return;
+    controlValues.set(key, value);
+    if (event.type === 'toggle') changed();
+  }
+  document.addEventListener('toggle', rememberExtra, true);
+  document.addEventListener('input', rememberExtra, true);
   const styled = new WeakMap<Element, string>();
   function applyStyles(root: ParentNode) {
     for (const element of root.querySelectorAll<HTMLElement | SVGElement>('[data-worksheet-style],[style]')) {
@@ -109,7 +157,7 @@ export function interactiveAdapter(initialStorage: [string, string][], changed: 
   }
   document.addEventListener('input', remember);
   document.addEventListener('change', remember);
-  const observer = new MutationObserver(() => { applyStyles(document); if (!restoring) restoreControls(); });
+  const observer = new MutationObserver(() => { applyStyles(document); if (!restoring) { restoreControls(); syncExtras(true); } });
   observer.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'data-worksheet-style'] });
   return {
     restore(state: State) {
@@ -117,11 +165,12 @@ export function interactiveAdapter(initialStorage: [string, string][], changed: 
       for (const [key, value] of unpackInteractive(state).controls) {
         controlValues.set(key, value);
       }
-      restoreControls(); applyStyles(document); restoring = false;
+      restoreControls(); syncExtras(true); applyStyles(document); restoring = false;
     },
     capture(): State {
       if (readOnly) return restoredState;
       for (const [key, element] of controls()) controlValues.set(key, read(element));
+      syncExtras(false);
       const snapshot = { storage: [...persistent], controls: [...controlValues], report: '' };
       packInteractive(snapshot);
       const visible = document.body.innerText;
@@ -135,6 +184,12 @@ export function interactiveAdapter(initialStorage: [string, string][], changed: 
       try { return packInteractive({ ...snapshot, report: omitted.trim() }); }
       catch { return packInteractive(snapshot); } // The host notice also discloses omitted views.
     },
-    dispose() { observer.disconnect(); document.removeEventListener('input', remember); document.removeEventListener('change', remember); }
+    dispose() {
+      observer.disconnect();
+      document.removeEventListener('toggle', rememberExtra, true);
+      document.removeEventListener('input', rememberExtra, true);
+      document.removeEventListener('input', remember);
+      document.removeEventListener('change', remember);
+    }
   };
 }

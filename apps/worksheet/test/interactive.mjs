@@ -11,6 +11,7 @@ import { unpackInteractive } from '../src/interactive-state.ts';
 const fixture = `<!doctype html><html lang="de" data-theme="blue"><head><title>Interaktiv</title>
 <style>body{font-family:system-ui}#number{color:rgb(20,40,80)}</style></head><body>
 <h1>Interaktiv ★</h1><output id="number"></output><button id="add">Weiter</button>
+<details id="hiddenHint"><summary>Notiz</summary><div id="hiddenNote" contenteditable="plaintext-only"></div><div id="mixedNote" contenteditable="plaintext-only"><div>Erste</div>Zweite</div></details>
 <button id="async">Verzögert</button><input id="answer"><p>Letzter sichtbarer Satz</p>
 <input name="group" type="checkbox"><input name="group" type="checkbox">
 <button id="locked" disabled>Gesperrt</button><button id="later">Späteres Feld</button><button id="hide">Feld ausblenden</button><div id="mount"></div>
@@ -75,6 +76,9 @@ try {
   if (engine === webkit) await frame().locator('#add').tap();
   else await frame().locator('#add').click();
   await frame().locator('#number').filter({ hasText: /^1$/ }).waitFor();
+  await click('#hiddenHint summary');
+  await frame().locator('#hiddenNote').fill('Zeile 1\n\nZeile 3');
+  await click('#hiddenHint summary');
   await frame().locator('input[name=group]').nth(1).check();
   await click('#later');
   await frame().locator('input[name=later]').fill('Dynamischer Wert');
@@ -84,6 +88,11 @@ try {
   assert(!(await frame().locator('input[name=group]').nth(0).isChecked()));
   assert(await frame().locator('input[name=group]').nth(1).isChecked());
   assert(await frame().locator('#locked').isDisabled());
+  assert.equal(await frame().locator('#hiddenHint').evaluate(el => el.open), false);
+  await click('#hiddenHint summary');
+  assert.equal(await frame().locator('#mixedNote').innerText(), 'Erste\nZweite');
+  assert.equal(await frame().locator('#hiddenNote').innerText(), 'Zeile 1\n\nZeile 3');
+  await click('#hiddenHint summary');
   await page.getByRole('button', { name: 'Arbeitskopie anlegen', exact: true }).click();
   await confirmed();
   await frame().locator('#add').click();
@@ -181,6 +190,48 @@ try {
   assert.equal(await frame().locator('#answer').inputValue(), 'Ohne Eingabeereignis');
   evidence.results.push('direct Close preserves silent form property changes during commit');
 
+  await close();
+  const version = page.locator('.display-version');
+  assert.equal(await version.locator('summary').innerText(), 'V.' + JSON.parse(await readFile('package.json', 'utf8')).version);
+  await version.locator('summary').click();
+  assert((await version.innerText()).includes(await page.locator('html').getAttribute('data-app-version')));
+  await page.getByRole('button', { name: 'Erstellen', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Thema').fill('Rabatte');
+  await dialog.getByLabel('Lerngruppe').fill('8. Klasse');
+  await dialog.getByLabel('Lernziel').fill('Preise vergleichen');
+  await dialog.getByLabel('Zuordnen').check();
+  const prompt = await dialog.locator('textarea').inputValue();
+  for (const text of ['Rabatte', '8. Klasse', 'Preise vergleichen', 'Zuordnen', '128 KiB', '2 MiB', 'addEventListener']) assert(prompt.includes(text));
+  await dialog.getByRole('button', { name: 'Prompt kopieren' }).click();
+  assert.match(await dialog.getByRole('status').innerText(), /Kopiert|markiert/);
+  const exampleDownload = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Prozentlabor als HTML herunterladen' }).click();
+  const exampleFile = await exampleDownload;
+  assert.equal(exampleFile.suggestedFilename(), 'Prozentlabor.html');
+  assert((await readFile(await exampleFile.path(), 'utf8')).includes('<canvas'));
+  await dialog.getByRole('button', { name: 'Prozentlabor ausprobieren' }).click();
+  await confirmed();
+  await frame().locator('#slider').evaluate(el => { el.value = '75'; el.dispatchEvent(new Event('input',{bubbles:true})); });
+  await click('#check');
+  assert.match(await frame().locator('#feedback').innerText(), /Richtig/);
+  await click('summary');
+  const note = '75 Kästchen\n<b>kein HTML</b>';
+  await frame().locator('#note').fill(note);
+  await close(); await open('Prozentlabor');
+  const checkDemo = async scope => {
+    assert.equal(await scope.locator('#note').innerText(), note);
+    assert.equal(await scope.locator('#note b').count(), 0);
+    assert(await scope.locator('#tip').evaluate(el => el.open));
+    assert.equal(await scope.locator('#slider').inputValue(), '75');
+    assert.match(await scope.locator('#value').innerText(), /75 %/);
+    assert(await scope.locator('#ring').getAttribute('stroke-dasharray'));
+    assert(await scope.locator('#grid').evaluate(el => el.getContext('2d').getImageData(5,5,1,1).data[3] === 255));
+  };
+  await checkDemo(frame());
+  await close(); await open('Interaktiv');
+  evidence.results.push('creator prompt, download, SVG, Canvas, expanded hint and multiline plaintext survive reopen');
+  console.log('PASS creator and interactive Prozentlabor');
   const freshBackup = await backup();
   await close();
   const fresh = await engine.launch({ executablePath });
@@ -193,6 +244,14 @@ try {
     await restoredPage.locator('article.card').filter({ has: restoredPage.locator('.card-title', { hasText: /^Interaktiv$/ }) }).first().getByRole('button', { name: 'Öffnen', exact: true }).click();
     await restoredPage.locator('.status-line').filter({ hasText: 'Zuletzt lokal bestätigt:' }).waitFor();
     assert.equal(await restoredPage.frameLocator('iframe').locator('#number').innerText(), '2');
+    const restoredFrame = restoredPage.frameLocator('iframe');
+    await restoredFrame.locator('#hiddenHint summary').click();
+    assert.equal(await restoredFrame.locator('#hiddenNote').innerText(), 'Zeile 1\n\nZeile 3');
+    await restoredPage.getByRole('button', { name: 'Blatt schließen', exact: true }).click();
+    await restoredPage.locator('iframe').waitFor({ state: 'detached' });
+    await restoredPage.locator('article.card').filter({ hasText: 'Prozentlabor' }).getByRole('button', { name: 'Öffnen', exact: true }).click();
+    await restoredPage.locator('.status-line').filter({ hasText: 'Zuletzt lokal bestätigt:' }).waitFor();
+    await checkDemo(restoredPage.frameLocator('iframe'));
     const malformed = JSON.parse(freshBackup.bytes.toString());
     malformed.revisions[0].adapterId = 'standard-fields';
     await restoredPage.getByLabel('Sicherungsdatei auswählen').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(malformed)) });
@@ -246,7 +305,7 @@ try {
   <script>
     const key='kreis-werkstatt-v1', full=JSON.stringify({tasks:{s1l1a:{}}}), empty=JSON.stringify({tasks:{}});
     const area=document.querySelector('section');
-    document.getElementById('show').onclick=()=>area.innerHTML='<input id="in-s1l1a-3"><input id="other">';
+    document.getElementById('show').onclick=()=>area.innerHTML='<input id="in-s1l1a-3"><input id="other"><details id="weg-s1l1a"><summary>Weg</summary>Text</details><details id="otherHint"><summary>Hilfe</summary>Text</details>';
     document.getElementById('reset').onclick=()=>{
       area.replaceChildren();
       localStorage.setItem(key,full);
@@ -257,9 +316,12 @@ try {
   await confirmed(); await click('#show');
   await frame().locator('#in-s1l1a-3').fill('3');
   await frame().locator('#other').fill('behalten');
+  await click('#weg-s1l1a summary'); await click('#otherHint summary');
   await click('#reset'); await close(); await open('Reset'); await click('#show');
   assert.equal(await frame().locator('#in-s1l1a-3').inputValue(), '');
   assert.equal(await frame().locator('#other').inputValue(), 'behalten');
+  assert.equal(await frame().locator('#weg-s1l1a').evaluate(el => el.open), false);
+  assert.equal(await frame().locator('#otherHint').evaluate(el => el.open), true);
   await close();
   evidence.results.push('Kreis v1 reset removes only associated detached answers across reopen');
 

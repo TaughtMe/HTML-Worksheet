@@ -13,7 +13,9 @@ const dist = 'apps/worksheet/dist';
 const digest = bytes => 'sha256-' + createHash('sha256').update(bytes).digest('base64');
 const jsIntegrity = digest(await readFile(dist + '/app.js'));
 const release = new Date().toISOString().replace(/[-:]/g, '').replace('T', '.').replace('Z', '');
-const shell = html.replace('__APP_STYLE__', () => css)
+const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error('Invalid release number');
+const shell = html.replace('__DISPLAY_VERSION__', version).replace('__APP_STYLE__', () => css)
   .replace('__APP_VERSION__', release).replace('__APP_INTEGRITY__', jsIntegrity);
 await writeFile(dist + '/shell-template', shell);
 for (const asset of PWA_ASSETS.filter(asset => asset.precache && !['/app.js', '/shell-template'].includes(asset.path))) {

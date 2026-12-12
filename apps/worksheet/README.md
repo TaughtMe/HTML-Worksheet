@@ -10,6 +10,14 @@ npm run start:app
 
 Die App öffnet auf `http://127.0.0.1:4174`. Service Worker benötigen HTTPS oder localhost. Es gibt keine CDN-Abhängigkeit und kein Serverkonto. Für einen ersten Versuch eignet sich [demo-strict-fields.html](../../tests/fixtures/demo-strict-fields.html).
 
+## Arbeitsblätter erstellen
+
+Mit **Erstellen** öffnet sich die lokale Vorbereitung für einen KI-Chat. Thema, Lerngruppe, Lernziel und Aufgabentypen sind optional. **Prompt kopieren** übernimmt den vollständigen Auftrag inklusive technischer Grenzen. Wenn der Browser die Zwischenablage sperrt, den markierten Text manuell kopieren. Erst beim Einfügen in einen externen Dienst verlassen die Angaben die App. Nur erfundene Beispiele verwenden. Die heruntergeladene HTML-Datei über **Blatt öffnen** importieren und vor dem Unterricht Lösungen sowie Wiederöffnen prüfen.
+
+**Prozentlabor ausprobieren** legt eine eigene Bearbeitung im aktuellen Bereich an. **Beispiel herunterladen** liefert die unabhängige HTML-Vorlage ohne Antworten. Das Beispiel zeigt Regler, SVG, Canvas, einen aufklappbaren Tipp und Klartext. Im interaktiven Modus speichert die App zusätzlich den Öffnungszustand von `details` und Eingaben in `contenteditable="plaintext-only"` mit eindeutiger, stabiler ID. Nur reine Textflächen verwenden, keine eingebetteten Steuerelemente oder Rich-Text-Editoren. Für mehrzeilige Antworten ist `textarea` ebenfalls geeignet. Eigenes JavaScript muss Canvas, Simulationen und Punktestände aus kompakten Werten in `localStorage` wieder aufbauen. Der PDF-Bericht übernimmt sichtbaren Text und Feldwerte, keine Bildschirminhalte als Grafik.
+
+Die Anzeige unten folgt der Paketversion in `package.json` und `package-lock.json`. Bei einem Release die Versionsnummer in beiden Dateien anheben. Ein Klick auf die Anzeige öffnet die genaue Buildnummer. Die automatische Update-Erkennung vergleicht weiterhin die Bauzeit.
+
 ## Hosting und Versionswechsel
 
 Cloudflare Pages verwendet `npm run build:app` und das Ausgabeverzeichnis `apps/worksheet/dist/pages`. Der Pages-Worker liefert die Startseite mit frischer CSP-Nonce aus. Jeder Build erhält eine sichtbare Versionsnummer aus der UTC-Bauzeit. Der Service Worker prüft vor der Installation Dateityp und SHA-256-Prüfsumme für sechs Dateien. Dazu gehören Oberfläche, Programmdatei, Installationsmanifest und drei Symbole. Fehlt eine Datei im lokalen Cache, zeigt die App keine vollständige Offline-Bereitschaft an. Diese Prüfung sagt nichts über die Sicherung der Antworten aus.
