@@ -1,6 +1,15 @@
-Stand: 12. Dezember 2026 (Europe/Berlin)
+Stand: 13. Dezember 2026 (Europe/Berlin)
 
 # Entwicklungsstand
+
+## V.0.1.7 - Heftgestaltung und Abgabe
+
+Auftrag [45613ec99b6b419bb0e59c9dc232100b](../Megamind-Vault/Aufgaben/45613ec99b6b419bb0e59c9dc232100b.md), Implementierung `e5daf5b` und `9863f30`, geprüfter lokaler Build `20261213.115326.890`. [Bedienung](../apps/worksheet/README.md#abgabe-und-korrektur), [Projektbefehle](../Megamind-Vault/checks.json), [Prüfprotokolle](../Megamind-Vault/Pruefungen/). Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0.
+
+- Alle 18 Befehle bestanden. Die neue [Abgabeprüfung](../apps/worksheet/test/submission.mjs) gehört zu `test:app:viewport`. Sie prüft Erstellen und Ändern der Umschläge, Neuladen, Aktionsmenü, Speicherstatus, Pflichtkennung, PDF-Seitenzahl, PNG, eigenständige statische HTML-Ausgabe mit Canvas und SVG auf getrennten Seiten sowie ein einfaches mehrzeiliges Feld in beiden Browsern.
+- Zusätzlich `node apps/worksheet/test/subjects.mjs` mit Deutsch- und Englischbeispielen in beiden Browsern bestanden. In Chromium zeigte die HTML-Vorschau der Kreis-Werkstatt für den Start-Check vier verschiedene Aufgaben mit Kennung und Diagrammen. Eine Abgabe umfasst die geladene Gruppe, nicht alle zehn Stationen. Die mit Poppler geöffnete dreiseitige PDF des Kreis-Hefts zeigte Kennung, Zahleneingabe, Rückmeldung und Zeichnung. Das interaktive Original bleibt lokal.
+- Separates Sol-Planreview und Code-Review. Nach dem ersten Befund prüft der isolierte Renderer den Zustand zu Beginn gegen den bestätigten Stand und nach dem Rendern erneut. Das einfache Profil zeichnet mehrzeilige Antworten zeilenweise oder lehnt zu hohe Antworten ab. Der erste Integrationslauf stoppte beim WebKit-Update-Test. Das Sperren des aktiven Felds löste ein zusätzliches Änderungssignal aus, obwohl die Eingabe bereits erfasst war. Die Korrektur ignoriert dieses Ereignis bei gesperrten Standardfeldern. Der isolierte WebKit-Test meldete danach Revision 1. Keine offenen kritischen Befunde in beiden Nachprüfungen. Die Sandbox und die Richtlinien für Arbeitsblätter bleiben unverändert.
+- Abbildungen sind statisch. Komplexe CSS-Regeln, nachgeladene Bereiche und scrollende Felder können abweichen. Für einfache Blätter gilt eine vereinfachte Darstellung. Grenzen und Ausweichmöglichkeit über den Textbericht stehen in der Bedienung. Kein physischer iPad-Test, kein externer Versand über die Systemfreigabe und keine unabhängige menschliche Sicherheitsabnahme.
 
 ## V.0.1.6 – Einheitlicher Maßstab beim Blättern
 

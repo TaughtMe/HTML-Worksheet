@@ -1,3 +1,4 @@
+import { addBook } from './controls.mjs';
 // New UI regression only: visible 390px quick navigation, real notebook/chapter and distinct worksheet cards.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -26,7 +27,7 @@ try {
   await title('Alle Arbeitshefte');
   assert.equal(await page.locator('.book-grid > *').count(), 1);
   await prompt(page, 'Ordner', 'Klasse 8'); await title('Klasse 8');
-  await prompt(page, 'Arbeitsheft hinzufügen', notebook); await title(notebook);
+  await addBook(page, notebook); await title(notebook);
   await addSheet(page, 'Einstieg');
   await addSheet(page, 'Rabatte');
   await addSheet(page, 'Mehrwertsteuer');

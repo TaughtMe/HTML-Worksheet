@@ -1,0 +1,124 @@
+import type { AppActions } from '../types.ts';
+import type { Format } from './submission.ts';
+export function glyph(name: string) {
+  const paths: Record<string,string> = {
+    settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6M10 2h4l.6 2.6 2 .9 2.3-1.3 2.8 3-1.4 2.3.8 2 2 .6v3l-2.5.7-.9 2 1.1 2-2.8 2.2-2-1.2-2 .7-.5 2h-4l-.6-2.4-2-.9-2 1.1-2.5-2.8 1.3-2.2-.8-2L1 14v-4l2.2-.6.9-2-1-2L6 3l2 1.5 1.6-.6Z',
+    save: 'M4 3h12l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM7 3v6h9V3M7 21v-8h10v8',
+    share: 'M8 9H4v12h16V9h-4M12 15V2M7 7l5-5 5 5',
+    refresh: 'M20 5v6h-6M20 11a8 8 0 1 0-2 7',
+    copy: 'M8 8h13v13H8zM15 5V3H3v12h2',
+    back: 'M15 5l-7 7 7 7',
+    scroll: 'M4 3h10v7H4zM4 14h10v7H4zM20 3v18M17 6l3-3 3 3M17 18l3 3 3-3',
+    width: 'M2 5v14M22 5v14M5 12h14M9 8l-4 4 4 4M15 8l4 4-4 4',
+    fit: 'M7 3H3v4M17 3h4v4M3 17v4h4M21 17v4h-4M8 7h8v10H8z',
+    zoom: 'M10 3a7 7 0 1 0 0 14 7 7 0 1 0 0-14M15 15l6 6M7 10h6M10 7v6',
+    book: 'M4 5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1-2-2ZM8 3v18M12 8h5',
+    folder: 'M3 6V4h7l2 3h9v13H3z',
+    grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
+  };
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('aria-hidden','true');
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  path.setAttribute('d', paths[name]); svg.append(path); return svg;
+}
+function make<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = '') {
+  const e = document.createElement(tag); e.className = cls; e.textContent = text; return e;
+}
+function panel(title: string) {
+  const d = make('dialog', '', 'panel');
+  d.setAttribute('aria-label',title);
+  const x = make('button', '×', 'panel-close'); x.setAttribute('aria-label','Schließen'); x.onclick = () => d.close();
+  d.append(x, make('h2', title)); document.body.append(d);
+  d.addEventListener('close', () => d.remove());
+  return d;
+}
+const colors = ['Petrol','Marine','Ziegelrot','Salbei','Ocker','Flieder','Beere','Graphit'];
+const patterns = ['Leinen','Karo','Punkte','Wellen'];
+export function paint(el: HTMLElement, cover: string) {
+  const [ink, pattern] = cover.split('-');
+  el.dataset.ink = ink; el.dataset.pattern = pattern;
+}
+export function design(title: string, cover: string, apply: (title: string, cover: string) => void) {
+  const d = panel(title ? 'Arbeitsheft bearbeiten' : 'Neues Arbeitsheft');
+  const form = make('form'), field = make('input'), preview = make('div','','book-open sample');
+  field.value = title; field.placeholder = 'z. B. Mathematik 8'; field.maxLength = 80; field.required = true;
+  field.setAttribute('aria-label','Heftname');
+  const label = make('strong', '', 'book-name'); preview.append(label);
+  let [color, pattern] = cover.split('-').map(Number);
+  function draw() {
+    label.textContent = field.value.trim() || 'Mein Heft'; paint(preview, color + '-' + pattern);
+    form.querySelectorAll('button[data-ink]').forEach(b=>b.setAttribute('aria-pressed',String(b.getAttribute('data-ink') === String(color))));
+    form.querySelectorAll('button[data-design]').forEach(b=>b.setAttribute('aria-pressed',String(b.getAttribute('data-design') === String(pattern))));
+  }
+  const opts = make('div','','design-values');
+  const palette = make('div','','palette'), designs = make('div','','patterns');
+  colors.forEach((v,i) => {
+    const b = make('button'); b.type = 'button'; b.title=v; b.setAttribute('aria-label',v); b.dataset.ink=String(i);
+    b.onclick = () => {color=i;draw();}; palette.append(b);
+  });
+  patterns.forEach((v,i) => {
+    const b = make('button',v); b.type='button'; b.dataset.design=String(i);
+    b.onclick=()=>{pattern=i;draw();}; designs.append(b);
+  });
+  opts.append(make('strong','Heftname'),field,make('strong','Farbe'),palette,make('strong','Design'),designs);
+  const grid = make('div','','design-grid'); grid.append(preview,opts);
+  const submit = make('button',title ? 'Änderungen speichern' : 'Heft anlegen','primary');
+  form.append(grid,submit);
+  field.oninput=draw;
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (!field.value.trim()) {field.focus();return;}
+    d.close(); apply(field.value.trim(),color+'-'+pattern);
+  };
+  d.append(form); draw(); d.showModal(); field.focus();
+}
+
+export function shareDialog(actions: AppActions) {
+  const d = panel('Arbeitsblatt teilen');
+  const name = make('input'); name.maxLength = 64; name.placeholder = 'Name oder Kennung'; name.required = true;
+  name.setAttribute('aria-label',name.placeholder);
+  const format = make('select'); format.setAttribute('aria-label','Dateiformat');
+  for (const [v, text] of [['pdf','PDF · Seitenansicht'],['png','PNG · Bild'],['html','HTML · statische Ansicht'],['report','PDF · Textbericht']]) {
+    const option = make('option',text); option.value = v; format.append(option);
+  }
+  const help = make('p','','card-meta');
+  const info = make('p','','card-meta'); info.setAttribute('role','status');
+  const build = make('button','Datei vorbereiten','primary');
+  const save = make('a','Herunterladen','secondary'), share = make('button','Teilen','primary');
+  const inspect = make('a','Vorschau','secondary'); inspect.target = '_blank'; inspect.rel = 'noopener noreferrer';
+  const row = make('div','','creator-actions'); row.append(build,inspect,save,share);
+  let url = '', file: File | undefined;
+  function reset() {
+    if (url) URL.revokeObjectURL(url);
+    file = undefined; url = ''; info.textContent = '';
+    build.hidden = false; build.disabled = !name.value.trim();
+    save.hidden = inspect.hidden = share.hidden = true;
+    help.textContent = format.value === 'report' ? 'Text und Formulareingaben der geöffneten Ansicht, ohne Zeichnungen.' :
+      'Statische Abgabe der geladenen Seiten. Andere Stationen sind nicht enthalten. Prüfe die Vorschau auf abgeschnittene Antworten. Einfache Standardblätter werden vereinfacht dargestellt.';
+  }
+  name.oninput = format.onchange = reset;
+  build.onclick = async () => {
+    if (!name.value.trim()) return;
+    name.disabled = format.disabled = build.disabled = true;
+    info.textContent = 'Wird lokal erstellt …';
+    try {
+      file = await actions.prepareFile(format.value as Format, name.value.trim());
+      if (!d.open) return;
+      url = URL.createObjectURL(file);
+      save.href = inspect.href = url; save.download = file.name;
+      save.textContent = 'Herunterladen';
+      info.textContent = file.name;
+      build.hidden = true; save.hidden = inspect.hidden = false;
+      share.hidden = !navigator.canShare?.({ files: [file] });
+    } catch (e) { info.textContent = e instanceof Error ? e.message : 'Export fehlgeschlagen.'; }
+    finally { name.disabled = format.disabled = build.disabled = false; }
+  };
+  share.onclick = async () => {
+    if (!file) return;
+    try { await navigator.share({ files: [file], title: file.name }); }
+    catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) info.textContent='Teilen nicht möglich. Lade die Datei herunter.'; }
+  };
+  d.onclose = () => { if (url) setTimeout(()=>URL.revokeObjectURL(url), 60000); };
+  d.append(make('strong','Name oder Kennung'),name,make('strong','Dateiformat'),format,help,info,row);
+  reset(); d.showModal(); name.focus();
+}

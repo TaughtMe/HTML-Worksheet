@@ -1,3 +1,4 @@
+import { downloadReport } from './controls.mjs';
 // Focused new reliability regressions, online; this is NOT the blocked full offline/PDF E2E.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -8,7 +9,7 @@ const output = 'apps/worksheet/test-results'; await mkdir(output, { recursive: t
 const source = '<h1>Regressionsblatt</h1><input id="answer" type="text"><input id="check" type="checkbox"><button id="toggle" type="button" data-ws-action="toggle-checkbox" data-ws-target="check">Wechseln</button>';
 const results = []; let browser, server, origin, page, other, error, browserVersion;
 async function stage(name, work) { const start = performance.now(); await work(); results.push({ name, result: 'pass', elapsedMs: performance.now() - start }); console.log('PASS', name); }
-async function ready(page) { await page.locator('.storage-card[data-ready="true"]').waitFor({ timeout: 15000 }); await page.getByRole('button', { name: 'Blatt öffnen', exact: true }).waitFor(); }
+async function ready(page) { await page.locator('.storage-card[data-ready="true"]').waitFor({ timeout: 15000 }); await page.getByRole('button', { name: 'Einstellungen', exact: true }).waitFor(); }
 async function saved(page) { await page.locator('.status-line').filter({ hasText: 'Zuletzt lokal bestätigt:' }).waitFor(); await page.waitForFunction(() => ![...document.querySelectorAll('button')].find(x => x.getAttribute('aria-label') === 'Jetzt speichern').disabled); }
 async function save(page) { await page.getByRole('button', { name: 'Jetzt speichern', exact: true }).click(); await saved(page); }
 async function dbRecords(page) { return page.evaluate(() => new Promise((resolve, reject) => { const r = indexedDB.open('html-worksheet-v1'); r.onsuccess = () => { const db = r.result, tx = db.transaction(['instances', 'revisions', 'templates'], 'readonly'), result = {}; for (const key of ['instances', 'revisions', 'templates']) { const q = tx.objectStore(key).getAll(); q.onsuccess = () => { result[key] = q.result; }; } tx.oncomplete = () => { db.close(); resolve(result); }; tx.onabort = () => reject(tx.error); }; r.onerror = () => reject(r.error); })); }
@@ -41,7 +42,7 @@ try {
   await stage('foreign deletion including template GC still permits atomic rescue from bound source and candidate', async () => {
     other = await context.newPage(); await other.goto(origin); await ready(other); await other.getByRole('button', { name: 'Lose Seiten', exact: true }).click();
     for (const title of ['Guard', 'Guard Kopie']) {
-      const card = other.locator('article.card').filter({ has: other.locator('.card-title', { hasText: new RegExp('^' + title + '$') }) }); other.once('dialog', dialog => dialog.accept()); await card.getByRole('button', { name: 'Löschen', exact: true }).click(); await card.waitFor({ state: 'detached' });
+      const card = other.locator('article.card').filter({ has: other.locator('.card-title', { hasText: new RegExp('^' + title + '$') }) }); other.once('dialog', dialog => dialog.accept()); await card.getByRole('button', { name: 'Aktionen für ' + title, exact: true }).click(); await other.getByRole('button', { name: 'Löschen', exact: true }).click(); await card.waitFor({ state: 'detached' });
     }
     assert.equal((await dbRecords(other)).templates.length, 0);
     await page.frameLocator('iframe').locator('#answer').fill('Rettung nach Fremdlöschung'); await page.locator('.status-line[data-kind="error"]').waitFor();
@@ -75,7 +76,7 @@ try {
         } return Reflect.apply(post, this, args);
       };
     }, { instance, previous, nextState, hash });
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'PDF herunterladen', exact: true }).click()]); const path = output + '/snapshot-bound.pdf'; await download.saveAs(path); await page.waitForFunction(() => globalThis.competingCommitted === true);
+    const [download] = await Promise.all([page.waitForEvent('download'), downloadReport(page)]); const path = output + '/snapshot-bound.pdf'; await download.saveAs(path); await page.waitForFunction(() => globalThis.competingCommitted === true);
     const text = execFileSync('pdftotext', [path, '-'], { encoding: 'utf8' }); assert(text.includes('Snapshot-A')); assert(!text.includes('Snapshot-B')); const final = await dbRecords(page), head = final.instances[0].headRevision; assert.equal(final.revisions.find(r => r.revision === head).state.fields[0].value, 'Snapshot-B');
   });
 } catch (caught) { error = String(caught); results.push({ name: 'workflow regression', result: 'fail', error }); console.log('FAIL', error); }

@@ -14,8 +14,8 @@ Die App öffnet auf `http://127.0.0.1:4174`. Service Worker benötigen HTTPS ode
 
 Beim Öffnen bleibt oben eine schmale Leiste. „Zurück“ führt wieder zur Heftansicht. Die App passt kurze Blätter und einzelne gekennzeichnete Seiten automatisch ins Fenster ein. Lange Inhalte bleiben scrollbar. Die automatische Erkennung orientiert sich am Platzbedarf und an genau einem Element mit `data-worksheet-page`, `.page`, `.a4` oder `.sheet`.
 
-- Mit + und − lässt sich die Darstellung in Schritten um den Faktor 1,25 verändern. Ein Klick auf die Prozentzahl passt die ganze Seite wieder ein.
-- Unter „Weitere Aktionen“ lässt sich „An Breite anpassen“ wählen. Hier liegen auch die Sicherungsfunktionen.
+- Das Speichersymbol oben bestätigt den aktuellen Stand. Rot zeigt eine noch ausstehende Bestätigung, Grün die lokal gespeicherte letzte Eingabe. Bei einem Konflikt die angezeigte Fehlermeldung beachten und über die Arbeitskopie die eigene Eingabe retten.
+- Unten rechts wechselt das Symbol zwischen Seitenbreite und ganzer Seite. Die Lupe vergrößert das Blatt und blendet Minus, Prozentzahl und Plus ein. Die Schritte haben den Faktor 1,25. Die Prozentzahl setzt die Ansicht zurück.
 - Bei sehr langen oder breiten Dokumenten begrenzen 12,5 bis 300 Prozent und 4096 CSS-Pixel pro Frameachse den Zoom. Individuelle HTML-Layouts mit eigenen Scrollbereichen können weiterhin Scrollen erfordern.
 
 ### Mehrseitige HTML-Blätter
@@ -49,17 +49,17 @@ Mit „Erstellen“ und „Kreis-Heft ausprobieren“ wird eine eigene lokale Ar
 ## Hefte und Kapitel
 
 - **Alle Arbeitshefte** zeigt alle vorhandenen Hefte, auch die aus Ordnern. Die App hat keinen separaten Archivstatus für Hefte. Ein Ordner zeigt seine direkt zugeordneten Hefte. Auf schmalen Bildschirmen stehen Ordner und Navigation oben.
-- **+ Arbeitsheft** legt im ausgewählten Ordner ein Heft an und öffnet es. Die Kachel bleibt auch neben vorhandenen Heften sichtbar.
-- **Lose Seiten** erscheint bei Blättern außerhalb von Heften. Über den Doppelpfeil lässt sich eine Seite in ein Heft oder Kapitel verschieben. Vorhandene Antworten bleiben dabei am Blatt.
+- **+ Arbeitsheft** legt im ausgewählten Ordner ein Heft an und öffnet es. Name, eine von acht Farben und eines von vier Mustern lassen sich beim Anlegen und später über das Dreipunktmenü unter **Bearbeiten** wählen. Das Menü enthält auch **Verschieben** und **Löschen**. Bei Ordnern steht es neben der Überschrift des geöffneten Ordners.
+- **Lose Seiten** erscheint bei Blättern außerhalb von Heften. Über das Dreipunktmenü lässt sich eine Seite in ein Heft oder Kapitel verschieben. Vorhandene Antworten bleiben dabei am Blatt.
 - **Seite hinzufügen** importiert eine HTML-Datei in den jeweiligen Abschnitt. Seiten werden je Abschnitt nach Erstellungszeit sortiert. **Kapitel hinzufügen** beginnt am Heftende ein leeres Kapitel. **+ Kapitel** unmittelbar vor einer Seite trennt dort den Abschnitt. Alle folgenden Seiten dieses Abschnitts gehören zum neuen Kapitel. Die bisherigen Antworten werden dabei weder kopiert noch neu geschrieben.
 - **Alle einklappen** lässt die Abschnittsüberschriften stehen. Auch der Bereich **Ohne Kapitel** ist einklappbar. Der Klappzustand gilt bis zum Neuladen der App.
 - Vor der Umstellung angelegte Hefte und Ordner bleiben lesbar. Ordner innerhalb eines Hefts erscheinen als Kapitel. Beim Aufteilen speichert die App die Reihenfolge der Geschwisterkapitel im optionalen Feld `chapterOrder`. Unnummerierte Kapitel folgen chronologisch. Die neue App liest alte Sicherungen, ältere Versionen mit strenger Feldprüfung können neue Sicherungen mit `chapterOrder` ablehnen. Für einen Import mindestens V.0.1.2 verwenden. Sicherungsexport und -import stehen am unteren Rand.
 
 ## Arbeitsblätter erstellen
 
-Mit **Erstellen** öffnet sich die lokale Vorbereitung für einen KI-Chat. Thema, Lerngruppe, Lernziel und Aufgabentypen sind optional. **Prompt kopieren** übernimmt den vollständigen Auftrag inklusive technischer Grenzen. Wenn der Browser die Zwischenablage sperrt, den markierten Text manuell kopieren. Erst beim Einfügen in einen externen Dienst verlassen die Angaben die App. Nur erfundene Beispiele verwenden. Die heruntergeladene HTML-Datei über **Blatt öffnen** importieren und vor dem Unterricht Lösungen sowie Wiederöffnen prüfen.
+Mit **Einstellungen** (Zahnrad oben rechts) und **Erstellen** öffnet sich die lokale Vorbereitung für einen KI-Chat. Thema, Lerngruppe, Lernziel und Aufgabentypen sind optional. **Prompt kopieren** übernimmt den vollständigen Auftrag inklusive technischer Grenzen. Wenn der Browser die Zwischenablage sperrt, den markierten Text manuell kopieren. Erst beim Einfügen in einen externen Dienst verlassen die Angaben die App. Nur erfundene Beispiele verwenden. Die heruntergeladene HTML-Datei im Heft über **Seite hinzufügen** importieren und vor dem Unterricht Lösungen sowie Wiederöffnen prüfen.
 
-**Prozentlabor ausprobieren** legt eine eigene Bearbeitung im aktuellen Bereich an. **Beispiel herunterladen** liefert die unabhängige HTML-Vorlage ohne Antworten. Das Beispiel zeigt Regler, SVG, Canvas, einen aufklappbaren Tipp und Klartext. Im interaktiven Modus speichert die App zusätzlich den Öffnungszustand von `details` und Eingaben in `contenteditable="plaintext-only"` mit eindeutiger, stabiler ID. Nur reine Textflächen verwenden, keine eingebetteten Steuerelemente oder Rich-Text-Editoren. Für mehrzeilige Antworten ist `textarea` ebenfalls geeignet. Eigenes JavaScript muss Canvas, Simulationen und Punktestände aus kompakten Werten in `localStorage` wieder aufbauen. Der PDF-Bericht übernimmt sichtbaren Text und Feldwerte, keine Bildschirminhalte als Grafik.
+**Prozentlabor ausprobieren** legt eine eigene Bearbeitung im aktuellen Bereich an. **Beispiel herunterladen** liefert die unabhängige HTML-Vorlage ohne Antworten. Das Beispiel zeigt Regler, SVG, Canvas, einen aufklappbaren Tipp und Klartext. Im interaktiven Modus speichert die App zusätzlich den Öffnungszustand von `details` und Eingaben in `contenteditable="plaintext-only"` mit eindeutiger, stabiler ID. Nur reine Textflächen verwenden, keine eingebetteten Steuerelemente oder Rich-Text-Editoren. Für mehrzeilige Antworten ist `textarea` ebenfalls geeignet. Eigenes JavaScript muss Canvas, Simulationen und Punktestände aus kompakten Werten in `localStorage` wieder aufbauen. Der PDF-Textbericht übernimmt sichtbaren Text und Feldwerte, keine Bildschirminhalte als Grafik.
 
 Die Anzeige unten folgt der Paketversion in `package.json` und `package-lock.json`. Bei einem Release die Versionsnummer in beiden Dateien anheben. Ein Klick auf die Anzeige öffnet die genaue Buildnummer. Die automatische Update-Erkennung vergleicht weiterhin die Bauzeit.
 
@@ -74,11 +74,20 @@ Beim erneuten Öffnen oder Zurückkehren in die App sucht der Browser online nac
 Der Regressionstest `node apps/worksheet/test/pages-update.mjs` baut zwei Versionen, wechselt bei geöffnetem Blatt zwischen den Releases und prüft die gespeicherte Antwort bei abgeschaltetem Server. Er verwendet Playwright Chromium oder, mit `BROWSER_ENGINE=webkit`, WebKit.
 
 1. Ein Arbeitsheft und darin ein Kapitel anlegen. Kapitel werden als Ordner im gemeinsamen Containerbaum gespeichert.
-2. **Blatt öffnen** importiert eine neue unveränderliche Vorlage und eine unabhängige Bearbeitung. Später aus der Bibliothek öffnen, um dieselbe Bearbeitung fortzusetzen.
+2. **Seite hinzufügen** im Heft oder **Blatt öffnen** in den Einstellungen importiert eine neue unveränderliche Vorlage und eine unabhängige Bearbeitung. Später aus der Bibliothek öffnen, um dieselbe Bearbeitung fortzusetzen.
 3. Text, Checkbox, Radiogruppe und Auswahlfelder bearbeiten. Die fest deklarierte Checkboxaktion funktioniert über den vertrauenswürdigen Adapter. Während eine Änderung bestätigt wird, sperrt dieser kurz die Felder und stellt den Fokus danach wieder her.
 4. **Jetzt speichern** bestätigt einen aktuellen Snapshot. Erst eine abgeschlossene IndexedDB-Transaktion führt zu `committed` und einer sichtbaren Bestätigung. „Zuletzt lokal bestätigt“ beschreibt diesen Stand, nicht einen Schutz gegen Geräteschaden oder Browserlöschung.
-5. **PDF herunterladen** erzeugt lokal eine echte PDF-Datei aus Fragen, Auswahltexten und dem eigenen bestätigten Antwortsnapshot. **PDF teilen** nutzt verfügbare Dateifreigabe nach bewusster Nutzeraktion; bei fehlender Unterstützung/Fehler folgt der Download. Abgebrochene Freigaben lösen keinen zusätzlichen Download aus.
-6. **Sicherung exportieren** lädt eine vollständige JSON-Sicherung des bestätigten Bestands herunter. **Sicherung importieren** fügt validierte Inhalte als neue Kopien mit frischen IDs hinzu und überschreibt den bestehenden Bestand nicht.
+5. **Teilen** öffnet die lokale Dateiausgabe. Name oder Kennung eingeben, Format wählen, **Datei vorbereiten** und **Vorschau** prüfen. Erst danach **Herunterladen** oder die verfügbare Systemfreigabe wählen. Die Kennung steht im Dateinamen und auf jeder Bildseite. Eine Kennung genügt, sie wird nicht als Benutzerprofil gespeichert.
+6. Unter **Einstellungen** (Zahnrad in der Übersicht, alternativ Strg oder Cmd und Komma im App-Fenster) lädt **Sicherung exportieren** eine vollständige JSON-Sicherung des bestätigten Bestands herunter. **Sicherung importieren** fügt validierte Inhalte als neue Kopien mit frischen IDs hinzu. Der bisherige Bestand bleibt erhalten.
+
+### Abgabe und Korrektur
+
+**PDF – Seitenansicht** übernimmt pro geladener Seite ein Bild. **PNG** setzt diese Bilder untereinander. **HTML** enthält die Bilder als statisches Dokument ohne Arbeitsblatt-Skripte. Die PDF-Seiten lassen sich in einer App mit Stiftfunktion kommentieren. Zum Fortsetzen einer Bearbeitung dient die Sicherung.
+
+- Nur die aktuelle Datei und die darin geladene Seitengruppe werden abgebildet. Bei dynamischen Stationen jede Station einzeln abgeben. Auch aktuell gesperrte Seiten der geladenen Gruppe können im Export erscheinen.
+- Vor der Abgabe auf abgeschnittenen Text, verdeckte Bereiche, Grafiken und Rückmeldungen prüfen. Eingebettete Scrollbereiche, dynamische Styles und spezielle Grafiken können abweichen. Einfache Standardblätter im Profil `strict-v1` werden aus Text und Feldpositionen vereinfacht nachgezeichnet.
+- Maximal 24 Seiten, zusammen 12 Millionen Bildpunkte, je Seite bis 4096 × 12000 Pixel. Bei sehr großen Dateien oder Darstellungsfehlern ist der **PDF-Textbericht** eine Alternative für Fragen und Antworten ohne Zeichnungen.
+
 
 Die App-Dateien werden nach der ersten erfolgreichen Vorbereitung lokal gecacht. Die Anzeige „App-Dateien lokal verfügbar“ prüft den tatsächlichen Shell-/Bundlecache. Antworten bleiben getrennt in IndexedDB; der Service Worker cached keine Vorlagen oder Antworten. Zum Beenden vorsichtshalber **Jetzt speichern** verwenden. Solange ein editierbares Blatt offen ist, warnt die App beim Schließen auch während der noch unsichtbaren 500-ms-Eingabedebounce. Ein abruptes OS-Beenden kann sie nicht verhindern.
 
@@ -91,7 +100,7 @@ Bei einem Tabkonflikt, Speicherfehler oder fremder Löschung wird nichts automat
 - Interaktiver Fortschritt wird über arbeitskopienspezifische `localStorage`-Werte und unterstützte Formularfelder gespeichert. Flüchtige JavaScript-Variablen, Canvas und beliebige DOM-Änderungen werden nicht automatisch rekonstruiert. Interaktiver Zustand einschließlich PDF-Bericht ist auf 128 KiB begrenzt; ein Fehler darf nicht als bestätigte Speicherung erscheinen.
 - Vorlagen, Instanzen, bestätigte Revisionen und Container liegen getrennt in IDB-v1. CAS schützt Head- und Metadatenrevisionen; Blattlöschen prüft zusätzlich den angezeigten Head. Nichtleere Container werden nicht gelöscht. Mindestens Head und vorige Revision bleiben gespeichert.
 - Die Bibliothek hält die Backupgrenzen atomar ein: maximal 32 Vorlagen, 256 Instanzen, 64 Hefte/256 Ordner, 16 MiB Originalquellen, 8 MiB bestätigte States und konservativ höchstens 32 MiB vollständig serialisierter Backupinhalt.
-- PDF ist ein semantischer Datenbericht, kein originalgetreues HTML-Drucklayout. Die lokal eingebettete Open-Sans-Schrift, ihre Herkunft, Hash und Lizenz stehen unter [assets](assets/README.md). Nicht vorhandene Glyphen, mehr als 1 MiB Berichtstext oder mehr als 250 Seiten führen vor Dateiausgabe zu einem sichtbaren Fehler. Antworten bleiben gespeichert und sicherbar.
+- Für den zusätzlichen PDF-Textbericht gelten eigene Grenzen. Die lokal eingebettete Open-Sans-Schrift, ihre Herkunft, Hash und Lizenz stehen unter [assets](assets/README.md). Nicht vorhandene Glyphen, mehr als 1 MiB Berichtstext oder mehr als 250 Seiten führen vor Dateiausgabe zu einem sichtbaren Fehler. Antworten bleiben gespeichert und sicherbar.
 - Keine Synchronisation oder automatische externe Sicherung. IndexedDB/Cache können durch Browser/OS gelöscht werden. Heruntergeladene Sicherungen enthalten die Antworten.
 
 ## Historische Prüfung und damalige Grenzen

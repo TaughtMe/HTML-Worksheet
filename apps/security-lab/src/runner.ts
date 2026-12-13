@@ -3,6 +3,7 @@ import type { Field, State } from './contract.ts';
 import type { StrictConfig } from './strict-import.ts';
 import { interactiveAdapter } from '../../worksheet/src/interactive-adapter.ts';
 declare const __LAB_CONFIG__: { origin: string; measure?: boolean; manifest: Field[]; durability?: 'memory' | 'committed'; readOnly?: boolean; mode?: 'strict-v1' | 'interactive-v1'; action?: StrictConfig['action']; initialStorage?: [string, string][] };
+import { renderView } from '../../worksheet/src/capture.ts';
 import { worksheetPages } from '../../worksheet/src/pages.ts';
 let pages: ReturnType<typeof worksheetPages>;
 const config = __LAB_CONFIG__;
@@ -12,7 +13,7 @@ let phase = 'init', rev = 0, changeId = 0, pending = 0, request = 0, dirty = fal
 let quiet: ReturnType<typeof setTimeout> | undefined, maxWait: ReturnType<typeof setTimeout> | undefined;
 let lastRequest = 1;
 let snapshotAttempts = 0;
-let sentSnapshot: State | null = null;
+let sentSnapshot: State | null = null, confirmedExport = '';
 const inputBudget = new Budget(), outputBudget = new Budget();
 let strictButton: HTMLButtonElement | null = null, strictTarget: HTMLInputElement | null = null;
 let editingLocked = false;
@@ -205,7 +206,7 @@ function snapshot(current?: State) {
     if (interactive && ++snapshotAttempts > 4) { captureFailed('STATE_BUSY'); changed(); return; }
     dirty = false; lockEditing(true);
     const state = current ?? tryCapture();
-    if (interactive) sentSnapshot = state;
+    sentSnapshot = state;
     if (state) send('STATE_SNAPSHOT', { requestId: request, baseRevision: rev, state });
   }
 }
@@ -218,20 +219,42 @@ function flush() {
 }
 function changed() {
   if (phase !== 'active' || config.readOnly) return;
-  if (durability === 'committed' && (pending || request)) { if (interactive) dirty = true; return; }
-  dirty = true; clearTimeout(quiet);
+  const committing = durability === 'committed' && (pending || request);
+  // Disabling a focused strict field can itself dispatch change in WebKit.
+  // Its value is already captured. Interactive scripts may still make real edits.
+  if (committing && !interactive) return;
+  if (config.measure && !dirty) send('DIRTY', {});
+  dirty = true;
+  if (committing) return;
+  clearTimeout(quiet);
   quiet = setTimeout(() => { try { flush(); } catch { fail('SERIALIZE_FAILED'); } }, 500);
   maxWait ??= setTimeout(() => { try { flush(); } catch { fail('SERIALIZE_FAILED'); } }, 2000);
 }
 function onPort(event: MessageEvent) {
   try {
-    const x = decode(event.data, event.ports, inputBudget), p = x.payload;
+    const x = decode(event.data, event.ports.length === 1 ? [] : event.ports, inputBudget), p = x.payload;
+    if (event.ports.length && x.type !== 'RENDER_VIEW') throw Error('PROTOCOL');
     if (x.sessionId !== sid || x.seq !== ++incoming) throw Error('PROTOCOL');
     if (x.type === 'CLOSE' && exact(p, ['code']) && ['USER_CLOSE', 'REPLACED', 'TIMEOUT', 'PROTOCOL', 'NAVIGATION'].includes(p.code)) { stop(); return; }
     if (x.type === 'RESTORE_STATE' && phase === 'restore' && exact(p, ['requestId', 'revision', 'adapterId', 'adapterVersion', 'state']) && p.requestId === 1 && revision(p.revision) && p.adapterId === adapterId && p.adapterVersion === 1) {
       restore(validateState(p.state, config.manifest)); rev = p.revision; phase = 'active'; send('RESTORED', { requestId: 1, revision: rev });
       measureSheet();
       if (interactive) changed();
+      return;
+    }
+    if (x.type === 'RENDER_VIEW' && phase === 'active' && config.measure && event.ports.length === 1 && exact(p, ['revision']) && revision(p.revision)) {
+      const out = event.ports[0];
+      void (async () => {
+        try {
+          if (p.revision !== rev || dirty || request || pending) throw Error();
+          const before = JSON.stringify(capture());
+          if (before !== confirmedExport) throw Error();
+          const images = await renderView(!!interactive, pages);
+          if (phase !== 'active' || dirty || pending || request || p.revision !== rev || before !== JSON.stringify(capture())) throw Error();
+          out.postMessage(images, images.map(i => i.pixels));
+        } catch (e) { out.postMessage(e instanceof Error && e.message === 'SIZE' ? 'SIZE' : 'FAILED'); }
+        finally { out.close(); }
+      })();
       return;
     }
     if (x.type === 'SHOW_PAGE' && phase === 'active' && config.measure && exact(p, ['index'])
@@ -253,9 +276,9 @@ function onPort(event: MessageEvent) {
         const current = tryCapture();
         if (!current) return;
         if (dirty || JSON.stringify(current) !== JSON.stringify(sentSnapshot)) { snapshot(current); return; }
-        sentSnapshot = null;
         send('SNAPSHOT_SETTLED', { requestId: request, revision: rev });
       }
+      confirmedExport = JSON.stringify(sentSnapshot); sentSnapshot = null;
       request = 0; lockEditing(false); if (dirty) changed(); return;
     }
     if ((x.type === 'STATE_REJECTED' && pending && exact(p, ['changeId', 'code']) && p.changeId === pending

@@ -1,3 +1,4 @@
+import { addBook } from './controls.mjs';
 // Focused regression for the CI import race; real pending IDB work, no product test API or download path.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -7,8 +8,8 @@ import { captureApp, importWorksheet } from './functional-ui.mjs';
 let browser, server, result;
 try {
   const app = await startAppServer(0); server = app.server;
-  browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: true, args: ['--no-sandbox'] }); const page = await browser.newPage(); page.setDefaultTimeout(7000); await page.goto(app.origin);
-  await page.getByRole('button', { name: 'Blatt öffnen', exact: true }).waitFor();
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true, args: ['--no-sandbox'] }); const page = await browser.newPage(); page.setDefaultTimeout(7000); await page.goto(app.origin);
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).waitFor();
   await page.evaluate(() => {
     const original = IDBDatabase.prototype.transaction;
     IDBDatabase.prototype.transaction = function (...args) {
@@ -19,9 +20,9 @@ try {
       } return tx;
     };
   });
-  page.once('dialog', dialog => dialog.accept('Busy Heft')); await page.getByRole('button', { name: 'Arbeitsheft hinzufügen', exact: true }).click();
+  await addBook(page, 'Busy Heft');
   await page.waitForFunction(() => globalThis.delayedContainer === true);
-  assert.equal(await page.getByRole('button', { name: 'Blatt öffnen', exact: true }).isDisabled(), true);
+  assert.equal(await page.getByRole('button', { name: 'Einstellungen', exact: true }).isDisabled(), true);
   const source = '<input id="check" type="checkbox"><button id="toggle" type="button" data-ws-action="toggle-checkbox" data-ws-target="check">Toggle</button>';
   await importWorksheet(page, { name: 'busy-import.html', mimeType: 'text/html', buffer: Buffer.from(source) });
   await page.locator('.status-line').filter({ hasText: 'Revision 0' }).waitFor(); assert.equal(await page.locator('iframe').count(), 1);

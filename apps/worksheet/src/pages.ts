@@ -105,7 +105,7 @@ export function worksheetPages(refresh: () => void) {
     document.adoptedStyleSheets = document.adoptedStyleSheets.filter(s => s !== sheet && s !== conceal);
   }
   return {
-    show, dispose, size, get index() { return index; }, count: candidates.length,
+    nodes: candidates, show, dispose, size, get index() { return index; }, count: candidates.length,
     get gate() {
       const locked = firstLock();
       return locked < 0 ? 'free' : index === locked + 1 ? 'locked' : 'guided';

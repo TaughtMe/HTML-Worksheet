@@ -1,3 +1,4 @@
+import { preferences } from './controls.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -137,7 +138,7 @@ try {
     await page.frameLocator('iframe').locator('#text').fill('Antwort vor fehlgeschlagenem PWA-Update');
     await page.locator('.status-line').filter({ hasText: 'Revision 1' }).waitFor();
     current = await release(); tamper = '/icons/icon-512.png';
-    await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
+    await preferences(page);
   await page.getByRole('button', { name: 'Nach Updates suchen' }).click();
     await page.getByText('Updateprüfung fehlgeschlagen. Bitte online erneut versuchen.', { exact: true }).waitFor();
     assert.deepEqual(await status(page), { ready: true, version: oldVersion });

@@ -1,8 +1,8 @@
 {
   "script": "test:app:books",
   "command": "node apps/worksheet/test/mobile-navigation.mjs",
-  "start": "2026-12-12T17:20:27.306Z",
-  "end": "2026-12-12T17:20:31.514Z",
+  "start": "2026-12-13T11:53:43.800Z",
+  "end": "2026-12-13T11:53:48.834Z",
   "node": "v24.23.0",
   "exitCode": 0,
   "stdout": "PASS visible mobile navigation: All -> notebook -> chapter with distinct cards\n",

@@ -1,3 +1,4 @@
+import { preferences, addBook, downloadReport } from './controls.mjs';
 // Real product UI, native persistent profile/IndexedDB/Service Worker and downloadable PDFs.
 import assert from 'node:assert/strict';
 import { chromium, firefox, webkit } from 'playwright';
@@ -26,7 +27,7 @@ const offlineProof = { directServerRequestFailed: false, serverFailure: null, ro
 const screenshots = [], observations = {};
 const selection = { source: engine === 'chromium' ? launchOptions.executablePath ? 'explicit-executable' : 'playwright-managed-default' : 'playwright-managed-default', executablePath: launchOptions.executablePath ?? null };
 const launch = offline => engines[engine].launchPersistentContext(profile, { ...launchOptions, offline });
-async function ready(page) { await page.locator('.storage-card[data-ready="true"]').waitFor({ timeout: 15000 }); await page.getByRole('button', { name: 'Blatt öffnen', exact: true }).waitFor(); }
+async function ready(page) { await page.locator('.storage-card[data-ready="true"]').waitFor({ timeout: 15000 }); await page.getByRole('button', { name: 'Einstellungen', exact: true }).waitFor(); }
 async function prompt(page, name, value) { page.once('dialog', dialog => dialog.accept(value)); await page.getByRole('button', { name, exact: true }).click(); }
 async function library(page) {
   return page.evaluate(() => new Promise((resolve, reject) => {
@@ -41,7 +42,7 @@ async function openCard(page, title) { const card = page.locator('article.card')
 async function save(page) { await page.getByRole('button', { name: 'Jetzt speichern', exact: true }).click(); await page.getByRole('button', { name: 'Jetzt speichern', exact: true }).waitFor({ state: 'visible' }); await page.waitForFunction(() => ![...document.querySelectorAll('button')].find(x => x.getAttribute('aria-label') === 'Jetzt speichern').disabled); }
 async function close(page) { await page.getByRole('button', { name: 'Blatt schließen', exact: true }).click(); await page.locator('iframe').waitFor({ state: 'detached' }); }
 async function pdf(page, name, expected) {
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'PDF herunterladen', exact: true }).click()]);
+  const [download] = await Promise.all([page.waitForEvent('download'), downloadReport(page)]);
   const path = join(output, name); await download.saveAs(path); const data = await readFile(path); assert.equal(data.subarray(0, 5).toString(), '%PDF-');
   const parsed = await PDFDocument.load(data), text = execFileSync('pdftotext', [path, '-'], { encoding: 'utf8' });
   assert(parsed.getPageCount() >= 3); for (const value of expected) assert(text.includes(value), `PDF missing ${value}`);
@@ -77,7 +78,7 @@ try {
   });
   let page = context.pages()[0]; await page.goto(origin); await ready(page); initialNonce = await page.locator('script[nonce]').evaluate(x => x.nonce);
   await stage(functionalStages[0], async () => {
-    await prompt(page, 'Arbeitsheft hinzufügen', 'Mein Heft'); await prompt(page, 'Kapitel hinzufügen', 'Kapitel 1');
+    await addBook(page, 'Mein Heft'); await prompt(page, 'Kapitel hinzufügen', 'Kapitel 1');
     await importWorksheet(page, { name: 'Fixture A.html', mimeType: 'text/html', buffer: Buffer.from(source) });
     await page.locator('.status-line').filter({ hasText: 'Revision 0' }).waitFor(); const frame = page.frameLocator('iframe');
     await frame.locator('#text').fill('Antwort fürs PDF <b>keine Ausführung</b>'); await frame.locator('#area').fill(notes);
@@ -122,7 +123,7 @@ try {
     await page.frameLocator('iframe').locator('#text').fill('Gewinner im ersten Tab'); await save(page);
     await other.frameLocator('iframe').locator('#text').fill('Ungesicherter zweiter Tab'); await other.locator('.status-line[data-kind="error"]').waitFor(); await other.locator('iframe').waitFor({ state: 'detached' });
     const before = await library(page), original = before.instances.find(x => x.id === firstId); assert.equal(before.revisions.find(x => x.instanceId === firstId && x.revision === original.headRevision).state.fields.at(-1).value, 'Gewinner im ersten Tab');
-    const card = other.locator('article.card').filter({ has: other.locator('.card-title', { hasText: /^Fixture A$/ }) }); await card.getByRole('button', { name: 'Kopie erstellen', exact: true }).click();
+    const card = other.locator('article.card').filter({ has: other.locator('.card-title', { hasText: /^Fixture A$/ }) }); await card.getByRole('button', { name: 'Aktionen für Fixture A' }).click(); await other.getByRole('button', { name: 'Kopie erstellen', exact: true }).click();
     await other.locator('.status-line').filter({ hasText: 'Revision 0' }).waitFor(); assert.equal(await other.frameLocator('iframe').locator('#text').inputValue(), 'Ungesicherter zweiter Tab');
     await close(other); await other.close();
   });
@@ -130,10 +131,10 @@ try {
     const before = await library(page), original = before.instances.find(x => x.id === firstId);
     await page.evaluate(() => { const add = IDBObjectStore.prototype.add; IDBObjectStore.prototype.add = function (...args) { if (this.name === 'revisions') { IDBObjectStore.prototype.add = add; throw new DOMException('Synthetic quota', 'QuotaExceededError'); } return Reflect.apply(add, this, args); }; });
     await page.frameLocator('iframe').locator('#text').fill('Quota-Kandidat bleibt erhalten'); await page.locator('.status-line[data-kind="error"]').waitFor(); assert.equal((await library(page)).instances.find(x => x.id === firstId).headRevision, original.headRevision);
-    const card = page.locator('article.card').filter({ has: page.locator('.card-title', { hasText: /^Fixture A$/ }) }); await card.getByRole('button', { name: 'Kopie erstellen', exact: true }).click(); await page.locator('.status-line').filter({ hasText: 'Revision 0' }).waitFor(); assert.equal(await page.frameLocator('iframe').locator('#text').inputValue(), 'Quota-Kandidat bleibt erhalten');
+    const card = page.locator('article.card').filter({ has: page.locator('.card-title', { hasText: /^Fixture A$/ }) }); await card.getByRole('button', { name: 'Aktionen für Fixture A' }).click(); await page.getByRole('button', { name: 'Kopie erstellen', exact: true }).click(); await page.locator('.status-line').filter({ hasText: 'Revision 0' }).waitFor(); assert.equal(await page.frameLocator('iframe').locator('#text').inputValue(), 'Quota-Kandidat bleibt erhalten');
   });
   await stage(functionalStages[4], async () => {
-    await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
+    await preferences(page);
   const [backup] =  await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Sicherung exportieren', exact: true }).click()]); const path = join(output, 'backup.json'); await backup.saveAs(path);
     const data = JSON.parse(await readFile(path, 'utf8')); assert.equal(data.format, 'html-worksheet-backup'); const previous = await library(page);
     await importWorksheet(page, path, 'Sicherung importieren'); await page.waitForFunction(() => !document.querySelector('button[aria-label="Sicherung importieren"]').disabled);

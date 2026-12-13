@@ -110,8 +110,8 @@ export class Repository {
     }, signal);
     this.changed(); return result;
   }
-  async createContainer(kind: ContainerKind, value: string, parentId: string | null) {
-    const time = now(), container: ContainerRecord = { id: uuid(), schemaVersion: 1, kind, parentId, title: title(value), metadataRevision: 0, createdAt: time, updatedAt: time };
+  async createContainer(kind: ContainerKind, value: string, parentId: string | null, cover?: string) {
+    const time = now(), container: ContainerRecord = { id: uuid(), schemaVersion: 1, kind, parentId, ...(cover ? { cover } : {}), title: title(value), metadataRevision: 0, createdAt: time, updatedAt: time };
     await transaction(this.db, ['containers', 'meta'], 'readwrite', async tx => {
       const all: ContainerRecord[] = await request(tx.objectStore('containers').getAll()); check(all.filter(x => x.kind === kind).length < (kind === 'notebook' ? 64 : 256), 'LIBRARY_LIMIT'); validateTree([...all, container]); await capacity(tx, 0, 0, recordBytes(container)); tx.objectStore('containers').add(container);
     }); this.changed(); return container.id;
@@ -155,7 +155,7 @@ export class Repository {
     });
     this.changed(); return id;
   }
-  async editContainer(id: string, expected: number, patch: { title?: string; parentId?: string | null }) {
+  async editContainer(id: string, expected: number, patch: { title?: string; parentId?: string | null; cover?: string }) {
     await transaction(this.db, ['containers', 'meta'], 'readwrite', async tx => {
       const all: ContainerRecord[] = await request(tx.objectStore('containers').getAll()), current = all.find(x => x.id === id); check(current, 'NOT_FOUND'); check(current.metadataRevision === expected, 'CONFLICT');
       const next = { ...current, ...patch, metadataRevision: expected + 1, updatedAt: now() };

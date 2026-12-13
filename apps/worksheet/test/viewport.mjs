@@ -40,7 +40,7 @@ try {
       await page.setViewportSize({ width: 390, height: 844 });
       await percent(49);
       await fits();
-      await click('Vergrößern');
+      await click('Zoom öffnen');
       await percent(61);
       await click('Ganze Seite einpassen');
       await percent(49);
@@ -120,13 +120,11 @@ try {
       assert.equal(await inside.locator('#second').inputValue(), 'Antwort B');
       await swipe('.page:last-of-type', 100, 500);
       await at(1);
-      await click('Weitere Aktionen');
       await click('Fortlaufend scrollen');
       await label.waitFor({ state: 'hidden' });
       await percent(100);
-      await click('Ganze Seite einpassen');
+      await click('Ganze Seite');
       await percent(32);
-      await click('Weitere Aktionen');
       await click('Einzelseiten anzeigen');
       await at(1);
       await click('Blatt schließen');
@@ -146,7 +144,7 @@ try {
       await click('Nächste Seite');
       await at(2);
       assert.equal((await frame.boundingBox()).width, shortWidth);
-      await click('Vergrößern');
+      await click('Zoom öffnen');
       await percent(80);
       await click('Vorherige Seite');
       await page.waitForFunction(() => document.querySelector('.reader-position')?.textContent === '1 / 2');

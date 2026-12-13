@@ -1,3 +1,4 @@
+import { submission } from './submission.ts';
 import { mountUi } from '../ui.ts';
 import type { AppActions, AppView } from '../types.ts';
 import { Repository } from './repository.ts';
@@ -10,6 +11,8 @@ const nonce = scriptNonce;
 const view: AppView = { containers: [], worksheets: [], selectedContainerId: null, openedId: null, openedTitle: '', save: { state: 'idle', message: '' }, offline: { ready: false, message: 'Offline-Dateien werden vorbereitet …' }, busy: true, error: null };
 let repo: Repository, session: DurableSession | null = null, refreshTicket = 0, databaseReady = false;
 const errors: Record<string, string> = {
+  VISUAL_FAILED: 'Die Abbildung konnte nicht erstellt werden. Versuche es erneut oder wähle den Textbericht.',
+  VISUAL_SIZE: 'Das Blatt ist für die Bildausgabe zu groß. Wähle den Textbericht.',
   STATE_BUSY: 'Das Blatt hat sich während des Speicherns weiter verändert. Es bleibt geöffnet. Bitte die laufende Interaktion beenden und erneut speichern oder schließen.',
   STATE_LIMIT: 'Der Fortschritt ist zu groß zum Speichern (maximal 128 KiB). Das Blatt bleibt offen. Bitte große Eingaben kürzen und erneut speichern.',
   INTERACTIVE_EXTERNAL: 'Diese Datei benötigt externe Inhalte. Bitte Skripte, Bilder und Styles direkt in die HTML-Datei einbetten. Google-Schriften werden durch lokale Ersatzschriften angezeigt.',
@@ -66,12 +69,6 @@ async function open(id: string, alreadySaved = false) {
 function download(file: File) {
   const url = URL.createObjectURL(file), link = document.createElement('a'); link.href = url; link.download = file.name; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-async function pdfFile(): Promise<File> {
-  const current = session; if (!current || !view.openedId) throw Error('Kein Arbeitsblatt geöffnet.');
-  const snapshot = await current.checkpoint('export');
-  const data = await createPdf(view.openedTitle, current.loaded.parsed.content, snapshot.state, current.loaded.parsed.mode === 'interactive-v1');
-  return new File([new Uint8Array(data).buffer], `arbeitsblatt-${current.loaded.instance.id}.pdf`, { type: 'application/pdf' });
-}
 const actions: AppActions = {
   checkUpdate: () => checkUpdate(true),
   selectContainer: id => operation(async () => { if (session) { await checkpoint('close'); session.close(); session = null; view.openedId = null; view.openedTitle = ''; view.save = { state: 'idle', message: '' }; } view.selectedContainerId = id; }),
@@ -82,15 +79,15 @@ const actions: AppActions = {
     await open(id);
     view.selectedContainerId = destination;
   }),
-  createContainer: (kind, title, parentId) => operation(async () => {
+  createContainer: (kind, title, parentId, cover) => operation(async () => {
     if (session) { await checkpoint('close'); session.close(); session = null; view.openedId = null; view.openedTitle = ''; view.save = { state: 'idle', message: '' }; }
-    view.selectedContainerId = await repo.createContainer(kind, title, parentId);
+    view.selectedContainerId = await repo.createContainer(kind, title, parentId, cover);
   }),
   splitChapter: (title, section, before, snapshot) => operation(async () => {
     if (session) throw Error('CONFLICT');
     view.selectedContainerId = await repo.splitChapter(title, section, before, snapshot);
   }),
-  renameContainer: (id, title, revision) => operation(() => repo.editContainer(id, revision, { title })),
+  renameContainer: (id, title, revision, cover) => operation(() => repo.editContainer(id, revision, { title, ...(cover ? { cover } : {}) })),
   moveContainer: (id, parentId, revision) => operation(() => repo.editContainer(id, revision, { parentId })),
   deleteContainer: (id, revision) => operation(() => repo.deleteContainer(id, revision)),
   renameWorksheet: (id, title, revision) => operation(() => repo.editWorksheet(id, revision, { title })),
@@ -114,12 +111,21 @@ const actions: AppActions = {
     else if (session) await checkpoint('close');
     session?.close(); session = null; view.openedId = null; view.openedTitle = ''; view.save = { state: 'idle', message: '' };
   }),
-  exportPdf: () => operation(async () => download(await pdfFile())),
-  sharePdf: () => operation(async () => {
-    const file = await pdfFile();
-    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: view.openedTitle }); return; } catch (error) { if (error instanceof DOMException && error.name === 'AbortError') return; } }
-    download(file);
-  }),
+  async prepareFile(format, name) {
+    const current = session;
+    if (!current || view.busy || !name.trim() || name.length > 64) throw Error('Bitte eine Kennung angeben.');
+    const filename = (name.trim() + '-' + view.openedTitle).replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '-').slice(0, 100);
+    view.busy = true; render();
+    try {
+      const snapshot = await current.checkpoint('export');
+      if (format === 'report') {
+        const data = await createPdf(name.trim() + ' – ' + view.openedTitle, current.loaded.parsed.content, snapshot.state, current.loaded.parsed.mode === 'interactive-v1');
+        return new File([new Uint8Array(data).buffer], filename + '-Textbericht.pdf', { type: 'application/pdf' });
+      }
+      return await submission(await current.raster(snapshot.revision), format, name.trim(), filename + '.' + format);
+    } catch (e) { throw Error(message(e instanceof Error ? e : Error('VISUAL_FAILED'))); }
+    finally { view.busy = false; render(); }
+  },
   exportBackup: () => operation(async () => { if (session) await checkpoint('export'); const json = await repo.exportBackup(); download(new File([json], 'arbeitsblaetter-sicherung.json', { type: 'application/json' })); }),
   importBackup: file => operation(async () => { if (session) await checkpoint('close'); await repo.importBackup(file); })
 };

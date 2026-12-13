@@ -1,3 +1,4 @@
+import { preferences, downloadReport } from './controls.mjs';
 import assert from 'node:assert/strict';
 import { readFile, mkdir, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -58,11 +59,11 @@ const frame = () => page.frameLocator('iframe');
 const operationFinished = () => page.waitForFunction(() => { const save = document.querySelector('[aria-label="Jetzt speichern"]'); return save && !save.disabled; });
 const click = async selector => { await operationFinished(); await page.locator('iframe').scrollIntoViewIfNeeded(); const target = frame().locator(selector); await target.scrollIntoViewIfNeeded(); await target.click(); };
 const confirmed = async () => { await page.locator('.status-line').filter({ hasText: 'Zuletzt lokal bestätigt:' }).waitFor(); await operationFinished(); };
-const close = async () => { await page.getByRole('button', { name: 'Blatt schließen', exact: true }).click(); await page.locator('iframe').waitFor({ state: 'detached' }); await page.locator('button[aria-label="Blatt öffnen"]:not([disabled])').waitFor(); };
+const close = async () => { await page.getByRole('button', { name: 'Blatt schließen', exact: true }).click(); await page.locator('iframe').waitFor({ state: 'detached' }); await page.locator('button[aria-label="Einstellungen"]:not([disabled])').waitFor(); };
 const open = async title => { await page.locator('article.card').filter({ hasNotText: 'Abgeschlossen' }).filter({ has: page.locator('.card-title', { hasText: new RegExp('^' + title + '$') }) }).first().getByRole('button', { name: 'Öffnen', exact: true }).click(); await confirmed(); };
 async function backup() {
   const pending = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
+  await preferences(page);
   await page.getByRole('button', { name: 'Sicherung exportieren' }).click();
   const bytes = await readFile(await (await pending).path());
   return { bytes, records: await parseBackup(new File([bytes], 'backup.json')) };
@@ -130,7 +131,7 @@ try {
   await open('Interaktiv');
   await frame().locator('#answer').fill('Neueste Formularantwort Ä');
   const pdfDownload = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'PDF herunterladen', exact: true }).click();
+  await downloadReport(page);
   const pdfPath = resolve(output, 'interactive-' + engine.name() + '.pdf');
   await (await pdfDownload).saveAs(pdfPath);
   const pdf = await PDFDocument.load(await readFile(pdfPath));
@@ -196,7 +197,7 @@ try {
   assert.equal(await version.locator('summary').innerText(), 'V.' + JSON.parse(await readFile('package.json', 'utf8')).version);
   await version.locator('summary').click();
   assert((await version.innerText()).includes(await page.locator('html').getAttribute('data-app-version')));
-  await page.getByRole('button', { name: 'Erstellen', exact: true }).click();
+  await preferences(page); await page.getByRole('button', { name: 'Erstellen', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Thema').fill('Rabatte');
   await dialog.getByLabel('Lerngruppe').fill('8. Klasse');
@@ -340,8 +341,9 @@ try {
     // Playwright's Chromium locator.click() uses unscaled coordinates in sandboxed
     // subframes. Keep this workflow at page width. viewport.mjs tests scaled hits.
     async function fitWidth() {
-      await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
-      await page.getByRole('button', { name: 'An Breite anpassen' }).click();
+      const width = page.getByRole('button', { name: 'An Breite anpassen' });
+      if (await page.getByRole('button', { name: 'Ganze Seite', exact: true }).isVisible()) await page.getByRole('button', { name: 'Ganze Seite', exact: true }).click();
+      await width.click();
       await page.waitForFunction(() => document.querySelector('.zoom-fit')?.textContent === '100 %');
     }
     await fitWidth();
@@ -355,7 +357,7 @@ try {
     await task.getByRole('button', { name: 'Prüfen', exact: true }).click();
     assert.match(await task.locator('.status').innerText(), /Geschafft/);
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'PDF herunterladen' }).click();
+    await downloadReport(page);
     const pdf = await readFile(await (await download).path());
     assert.equal(pdf.subarray(0, 4).toString(), '%PDF');
     await frame().locator('[data-act="home"]').click();

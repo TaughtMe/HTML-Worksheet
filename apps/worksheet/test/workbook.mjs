@@ -1,3 +1,4 @@
+import { preferences, addBook, downloadReport } from './controls.mjs';
 import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright';
 import { startAppServer } from '../server.mjs';
@@ -21,10 +22,9 @@ try {
         await page.locator('iframe').waitFor({ state: 'detached' });
         await page.locator('.main>.toolbar').waitFor();
       };
-      page.once('dialog', d => d.accept('Geometrie'));
-      await click('Arbeitsheft hinzufügen');
+      await addBook(page, 'Geometrie');
       await page.getByRole('heading', { name: 'Geometrie', exact: true }).waitFor();
-      await click('Erstellen');
+      await preferences(page); await click('Erstellen');
       await click('Kreis-Heft ausprobieren');
       await at('1 / 3');
       assert(await next.isDisabled());
@@ -33,9 +33,7 @@ try {
       await check();
       assert.match(await frame.locator('output:visible').innerText(), /Halbiere/);
       assert(await next.isDisabled());
-      await click('Weitere Aktionen');
       assert.equal(await btn('Fortlaufend scrollen').count(), 0);
-      await click('Menü schließen');
       await frame.locator('#radius').fill('35');
       await check();
       await next.click();
@@ -46,7 +44,7 @@ try {
       await at('3 / 3');
       await frame.locator('#grund').fill('Der Umfang verdoppelt sich.');
       await close();
-      await click('Erstellen');
+      await preferences(page); await click('Erstellen');
       await click('Prozentlabor ausprobieren');
       await page.locator('.book-strip').getByText('Blatt 2 von 2').waitFor();
       await click('Vorheriges Arbeitsblatt');
@@ -59,7 +57,7 @@ try {
       await at('3 / 3');
       assert.equal(await frame.locator('#grund').inputValue(), 'Zweimal so weit.');
       const pdf = page.waitForEvent('download');
-      await click('PDF herunterladen');
+      await downloadReport(page);
       const text = execFileSync('pdftotext', [await (await pdf).path(), '-'], { encoding: 'utf8' });
       for (const part of ['Ein Rad', 'Eine Umdrehung', 'Dein Ergebnis', 'Zweimal so weit']) assert(text.includes(part), part);
       await click('Vorherige Seite');
@@ -70,7 +68,8 @@ try {
       await close();
       if (process.env.WORKSHEET_HTML) {
         await page.getByLabel('HTML-Arbeitsblatt auswählen').setInputFiles(process.env.WORKSHEET_HTML);
-        await click('Weitere Aktionen');
+        await frame.locator('.scard').first().waitFor();
+        if (await btn('Ganze Seite').isVisible()) await click('Ganze Seite');
         await click('An Breite anpassen');
         await frame.locator('.scard[data-s="1"]').click();
         await at('1 / 4');
@@ -80,7 +79,7 @@ try {
         await at('2 / 4');
         assert(await frame.locator('.task').nth(1).isVisible());
         await page.setViewportSize({ width: 2560, height: 1250 });
-        await click('Ganze Seite einpassen');
+        await click('Ganze Seite');
         await next.click();
         await at('3 / 4');
         await page.waitForTimeout(650);
@@ -100,7 +99,6 @@ try {
         assert(await frame.locator('.task:visible .hsfig').evaluateAll(nodes => nodes.length === 3
           && nodes.every(n => n.getBoundingClientRect().width > 100)
           && nodes[1].getBoundingClientRect().left > nodes[0].getBoundingClientRect().right));
-        await click('Weitere Aktionen');
         await click('An Breite anpassen');
         await frame.locator('#tabs button').nth(1).click();
         await at('1 / 3');

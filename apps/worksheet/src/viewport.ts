@@ -1,8 +1,10 @@
+import { glyph } from './dialogs.ts';
+
 // The parent sizes only its own sandbox frame. The child supplies bounded numbers.
 export function sheetViewport(viewport: HTMLElement, mount: HTMLElement, fit: HTMLButtonElement, minus: HTMLButtonElement, plus: HTMLButtonElement,
   pager: HTMLElement, back: HTMLButtonElement, label: HTMLElement, next: HTMLButtonElement, toggle: HTMLButtonElement) {
   let frame: HTMLIFrameElement | null = null;
-  let contentHeight = 0, contentWidth = 0, previousWidth = 0, single = false;
+  let contentHeight = 0, contentWidth = 0, previousWidth = 0, single = false, autoWide = false;
   let scale = 1, mode: 'auto' | 'fit' | 'width' | 'manual' = 'auto';
   let current = 0, remembered = 1, waiting = false;
   const limit = 4096;
@@ -18,6 +20,7 @@ export function sheetViewport(viewport: HTMLElement, mount: HTMLElement, fit: HT
     const complete = Math.min(across, h / Math.max(1, contentHeight));
     // Keep long scrolling lessons readable. An explicit fit is always possible.
     const short = single || contentHeight * across <= h * 1.8;
+    autoWide = mode === 'auto' && !short;
     if (mode !== 'manual') scale = mode === 'fit' || (mode === 'auto' && short) ? complete : across;
     scale = Math.max(0.125, Math.min(3, scale, limit / width));
     const height = Math.min(limit, Math.ceil(h / scale));
@@ -64,7 +67,9 @@ export function sheetViewport(viewport: HTMLElement, mount: HTMLElement, fit: HT
       waiting = false;
       pager.hidden = !index;
       toggle.hidden = !count || gate !== 'free';
-      toggle.textContent = index ? 'Fortlaufend scrollen' : 'Einzelseiten anzeigen';
+      toggle.title = index ? 'Fortlaufend scrollen' : 'Einzelseiten anzeigen';
+      toggle.setAttribute('aria-label', toggle.title);
+      toggle.replaceChildren(glyph(index ? 'scroll' : 'book'));
       toggle.onclick = () => turn(index ? 0 : remembered);
       label.textContent = index ? index + ' / ' + count : '';
       back.disabled = index <= 1; next.disabled = index >= count || gate === 'locked';
@@ -83,6 +88,8 @@ export function sheetViewport(viewport: HTMLElement, mount: HTMLElement, fit: HT
       layout();
     },
     width: () => reset('width'),
+    manual: () => mode === 'manual',
+    isWide: () => autoWide || mode === 'manual' || mode === 'width',
     dispose() { resize.disconnect(); frames.disconnect(); }
   };
 }

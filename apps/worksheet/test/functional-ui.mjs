@@ -1,9 +1,10 @@
+import { preferences } from './controls.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 // Use the user-facing button so Playwright observes the same busy/disabled boundary as a person.
 export async function importWorksheet(page, file, buttonName = 'Blatt öffnen') {
-  if (await page.locator('.reading .sheet-drawer[hidden]').count()) await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
+  if (['Blatt öffnen','Sicherung importieren'].includes(buttonName)) await preferences(page);
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: buttonName, exact: true }).click()]);
   await chooser.setFiles(file);
 }
@@ -29,7 +30,7 @@ export async function captureApp(page, output) {
       `Worksheet #${id} not fully visible in frame/viewport at ${viewport.width}px`);
       worksheetControls.push({ id, rect, visible: true, insideViewportAndFrame: true });
     }
-    const actions = await page.evaluate(() => [...document.querySelectorAll('.main > .toolbar > button, .runner-wrap .toolbar > button, .card-actions > button')].map(button => {
+    const actions = await page.evaluate(() => [...document.querySelectorAll('.runner-wrap .toolbar > button')].map(button => {
       const rect = button.getBoundingClientRect(), container = (button.closest('.card') ?? button.closest('.runner-wrap') ?? button.closest('.toolbar')).getBoundingClientRect(), style = getComputedStyle(button);
       return { label: button.getAttribute('aria-label'), rect: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom },
         visible: rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none',
@@ -41,7 +42,7 @@ export async function captureApp(page, output) {
     screenshots.push({ path, viewport, actions, bytes: data.length, sha256: createHash('sha256').update(data).digest('hex'),
       worksheetViewport: { path: worksheetPath, controls: worksheetControls, bytes: worksheetData.length, sha256: createHash('sha256').update(worksheetData).digest('hex') },
       note: 'Viewport only, no physical device claim; vertical page scrolling is allowed, horizontal clipping is not' });
-    for (const label of ['Blatt schließen', 'Jetzt speichern', 'Arbeitskopie anlegen', 'PDF herunterladen', 'Weitere Aktionen']) assert(actions.some(action => action.label === label), `Missing action ${label}`);
+    for (const label of ['Blatt schließen', 'Jetzt speichern', 'Arbeitskopie anlegen', 'Teilen']) assert(actions.some(action => action.label === label), `Missing action ${label}`);
     assert(actions.every(action => action.visible && action.horizontalViewport && action.insideContainer), `Action outside viewport/container at ${viewport.width}px: ${JSON.stringify(actions.filter(action => !action.visible || !action.horizontalViewport || !action.insideContainer))}`);
   } } finally { if (original) await page.setViewportSize(original); }
   return screenshots;

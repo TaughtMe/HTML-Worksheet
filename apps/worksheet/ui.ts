@@ -1,3 +1,4 @@
+import { design, glyph, paint, shareDialog } from './src/dialogs.ts';
 import { sheetViewport } from './src/viewport.ts';
 import { chapterOrder, chronological, notebookOf } from './src/structure.ts';
 import { workbook } from './src/workbook.ts';
@@ -107,7 +108,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   const shell = el('div', 'shell');
   const sidebar = el('aside', 'sidebar');
   const brand = el('div', 'brand', 'Meine Hefte');
-  brand.append(el('small', '', 'LOKALER ARBEITSBEREICH'));
+  brand.prepend(glyph('book'));
   const navSection = el('div', 'side-label', 'Bibliothek');
   const tree = el('nav', 'tree'); tree.setAttribute('aria-label', 'Ordner und Arbeitshefte');
   const mobileNav = el('nav', 'mobile-nav'); mobileNav.setAttribute('aria-label', 'Schnellnavigation');
@@ -118,25 +119,40 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   const storageDot = el('span', 'icon', icon('offline')); storageDot.setAttribute('aria-hidden', 'true');
   storageTitle.append(storageDot, document.createTextNode('Dieses Gerät'));
   storage.append(storageTitle, storageMessage);
-  sidebar.append(brand, navSection, tree, mobileNav, spacer, storage);
+  sidebar.append(brand, navSection, tree, mobileNav, spacer);
 
   const main = el('main', 'main');
   const toolbar = el('div', 'toolbar');
+  const settings = el('dialog','panel settings');
+  settings.setAttribute('aria-label','Einstellungen');
+  const gear = button('Einstellungen','menu', () => settings.showModal(), 'gear');
+  gear.replaceChildren(glyph('settings')); gear.title = 'Einstellungen';
+  const dismiss = button('Einstellungen schließen','remove',()=>settings.close(),'panel-close');
+  dismiss.textContent = '×';
+  const keys = (e: KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === ',' && !document.querySelector('dialog[open]')) {
+      e.preventDefault(); settings.showModal();
+    }
+  };
+  window.addEventListener('keydown', keys);
   const backupTools = el('div', 'backup-tools');
   const importInput = el('input', 'sr-only'); importInput.type = 'file'; importInput.accept = '.html,text/html'; importInput.setAttribute('aria-label', 'HTML-Arbeitsblatt auswählen');
   const importButton = button('Blatt öffnen', 'open', () => { importTarget = undefined; importInput.click(); });
   const createDialog = creator((content, title) => void invoke(() => actions.importWorksheet(new File([content], title + '.html', { type: 'text/html' }))));
   const createButton = button('Erstellen', 'edit', () => createDialog.showModal(), 'primary');
   const newFolderButton = button('Ordner', 'add', () => showCreate('folder'), 'folder-add');
-  sidebar.insertBefore(newFolderButton, storage);
+  sidebar.append(newFolderButton);
   let looseMode = false;
   const collapsed = new Set<string>();
   let importTarget: string | undefined;
   const backupOut = button('Sicherung exportieren', 'export', actions.exportBackup);
   const backupIn = button('Sicherung importieren', 'import', () => backupInput.click());
   const backupInput = el('input', 'sr-only'); backupInput.type = 'file'; backupInput.accept = '.json,application/json'; backupInput.setAttribute('aria-label', 'Sicherungsdatei auswählen');
-  toolbar.append(createButton, importInput, importButton);
+  toolbar.append(gear);
   backupTools.append(backupInput, backupIn, backupOut);
+  const teacher = el('div','settings-row'); teacher.append(createButton,importButton);
+  settings.append(dismiss,el('h2','','Einstellungen'),el('h3','','Für Lehrkräfte'),teacher,el('h3','','Sicherung'),backupTools);
+  for (const control of [createButton,importButton,backupIn,backupOut]) control.addEventListener('click',()=>settings.close(), { capture:true });
   const errorBox = el('div', 'main-error'); errorBox.hidden = true; errorBox.setAttribute('role', 'alert');
   const importNotice = el('p', 'card-meta'); importNotice.hidden = true;
   const prototypeNote = el('p', 'card-meta prototype-note', 'Testversion · Bitte nur Beispieldaten verwenden.');
@@ -167,22 +183,13 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   const editorActions = el('div', 'toolbar');
   const saveNow = button('Jetzt speichern', 'save', () => invoke(actions.saveNow));
   const workingCopy = button('Arbeitskopie anlegen', 'add', () => { if (latest?.openedId) return invoke(() => actions.copyWorksheet(latest!.openedId!)); });
-  const pdf = button('PDF herunterladen', 'export', () => invoke(actions.exportPdf));
-  const sharePdf = button('PDF teilen', 'export', () => invoke(actions.sharePdf));
-  const close = button('Blatt schließen', 'remove', () => invoke(actions.closeWorksheet));
-  const more = button('Weitere Aktionen', 'menu', () => toggleDrawer(drawer.hidden), 'sheet-more');
-  const drawer = el('section', 'sheet-drawer'); drawer.hidden = true;
-  drawer.id = 'sheet-drawer'; more.setAttribute('aria-controls', drawer.id);
-  const drawerClose = button('Menü schließen', 'remove', () => toggleDrawer(false), 'quiet');
-  const viewport = el('div', 'sheet-viewport');
-  function compact(control: HTMLButtonElement, glyph: string, label = '') {
-    control.title = control.getAttribute('aria-label')!;
-    const mark = el('span', 'sheet-symbol', glyph); mark.setAttribute('aria-hidden', 'true');
-    control.replaceChildren(mark);
-    if (label) control.append(el('span', 'sheet-caption', label));
+  const share = button('Teilen', 'export', () => shareDialog(actions));
+  const close = button('Blatt schließen','back',()=>invoke(actions.closeWorksheet));
+  const viewport = el('div','sheet-viewport');
+  for (const [control, type] of [[saveNow,'save'],[workingCopy,'copy'],[share,'share'],[close,'back']] as const) {
+    control.replaceChildren(glyph(type)); control.title = control.getAttribute('aria-label')!;
   }
-  compact(close, '←', 'Zurück'); compact(saveNow, '✓', 'Speichern');
-  compact(workingCopy, '⧉', 'Kopie'); compact(pdf, 'PDF'); compact(more, '•••');
+  saveNow.append(saveStatus);
   const minus = el('button', 'zoom-button', '−'), plus = el('button', 'zoom-button', '+');
   const fit = el('button', 'zoom-fit', '100 %');
   minus.setAttribute('aria-label', 'Verkleinern'); plus.setAttribute('aria-label', 'Vergrößern');
@@ -194,28 +201,29 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   next.setAttribute('aria-label', 'Nächste Seite');
   pageLabel.setAttribute('aria-live', 'polite');
   const pageMode = el('button', 'secondary');
-  pageMode.addEventListener('click', () => toggleDrawer(false));
   pager.hidden = pageMode.hidden = true;
   pager.append(previous, pageLabel, next);
-  editorActions.append(close, runnerLabel, pager, zoom, saveNow, workingCopy, pdf, more);
-  function toggleDrawer(show: boolean) {
-    drawer.hidden = !show; more.setAttribute('aria-expanded', String(show));
-    if (show) drawerClose.focus();
-  }
-  shell.addEventListener('keydown', e => { if (!drawer.hidden && e.key === 'Escape') { toggleDrawer(false); more.focus(); } });
-  shell.addEventListener('pointerdown', e => {
-    if (!drawer.hidden && e.target instanceof Node && !drawer.contains(e.target) && !more.contains(e.target)) toggleDrawer(false);
-  });
-  for (const control of [backupIn, backupOut, sharePdf, importButton, createButton]) {
-    control.addEventListener('click', () => toggleDrawer(false));
-  }
-  const runnerMount = el('div', 'runner-mount');
+  editorActions.append(close, runnerLabel, pager, saveNow, workingCopy, share);
+  const runnerMount = el('div','runner-mount');
   viewport.append(runnerMount);
   const sizing = sheetViewport(viewport, runnerMount, fit, minus, plus, pager, previous, pageLabel, next, pageMode);
-  const width = button('An Breite anpassen', 'move', () => { sizing.width(); toggleDrawer(false); });
-  const whole = button('Ganze Seite', 'sheet', () => { fit.click(); toggleDrawer(false); });
-  const extra = el('div', 'extra-actions'); extra.append(whole, width, pageMode, sharePdf);
-  runnerWrap.append(editorActions, viewport, strip);
+  const viewTools = el('div','view-tools');
+  const zoomIn = button('Zoom öffnen','add',()=>plus.click(),'zoom-start'); zoomIn.replaceChildren(glyph('zoom'));
+  const fitMode = el('button','fit-mode');
+  const syncFit = () => {
+    const wide = sizing.isWide();
+    fitMode.replaceChildren(glyph(wide ? 'fit' : 'width'));
+    fitMode.title = wide ? 'Ganze Seite' : 'An Breite anpassen';
+    fitMode.setAttribute('aria-label', fitMode.title);
+    zoom.hidden = !sizing.manual();
+    zoomIn.hidden = !zoom.hidden;
+  };
+  fitMode.onclick = () => { if (sizing.isWide()) fit.click(); else sizing.width(); syncFit(); };
+  const zoomWatch = new MutationObserver(syncFit);
+  zoomWatch.observe(fit, {childList:true});
+  syncFit();
+  viewTools.append(pageMode,zoomIn,zoom,fitMode);
+  runnerWrap.append(editorActions, viewport, strip, viewTools);
   const release = el('footer', 'release');
   const version = el('details', 'display-version');
   version.append(el('summary', '', 'V.' + document.documentElement.dataset.displayVersion),
@@ -225,24 +233,21 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   const reload = button('Neue Version öffnen', 'open', () => {
     if (!latest?.busy && !latest?.openedId) location.reload();
   }, 'secondary');
-  release.append(version, checkUpdate, reload, updateMessage, backupTools);
-  main.append(toolbar, errorBox, importNotice, heading, saveStatus, runnerWrap, library, release, prototypeNote);
-  main.append(drawer);
-  shell.append(sidebar, main); root.append(shell, createDialog);
+  checkUpdate.replaceChildren(glyph('refresh')); checkUpdate.title = 'Nach Updates suchen';
+  release.append(version, checkUpdate, reload, updateMessage);
+  sidebar.append(release);
+  settings.append(importNotice,prototypeNote);
+  settings.addEventListener('close', () => sidebar.append(release));
+  const settingsWatch = new MutationObserver(() => {
+    if (settings.open && shell.classList.contains('reading')) settings.append(release);
+  });
+  settingsWatch.observe(settings,{attributes:true,attributeFilter:['open']});
+  main.append(toolbar, errorBox, heading, runnerWrap, library);
+  shell.append(sidebar, main, storage, importInput); root.append(shell, createDialog,settings);
   function reader(on: boolean) {
     if (shell.classList.contains('reading') === on) return;
     shell.classList.toggle('reading', on);
-    toggleDrawer(false);
-    if (on) {
-      drawer.append(drawerClose, extra, toolbar, release, importNotice, prototypeNote);
-      editorActions.insertBefore(saveStatus, zoom);
-      window.scrollTo(0, 0);
-    } else {
-      main.prepend(toolbar);
-      main.insertBefore(importNotice, heading);
-      main.insertBefore(saveStatus, runnerWrap);
-      main.append(release, prototypeNote);
-    }
+    if (on) window.scrollTo(0,0);
   }
   let latest: AppView | null = null;
 
@@ -253,15 +258,27 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   function showCreate(kind: ContainerKind | 'chapter'): void {
     if (!latest || latest.busy) return;
     const book = notebookOf(latest.containers, latest.selectedContainerId);
-    const label = kind === 'notebook' ? 'Arbeitshefts' : kind === 'chapter' ? 'Kapitels' : 'Ordners';
+    if (kind === 'notebook') {
+      const parent = latest.selectedContainerId;
+      design('', String(latest.containers.filter(c=>c.kind==='notebook').length % 8) + '-0', (name,cover) => {
+        looseMode = false;
+        void invoke(() => actions.createContainer('notebook',name,parent,cover));
+      });
+      return;
+    }
+    const label = kind === 'chapter' ? 'Kapitels' : 'Ordners';
     const name = window.prompt('Name des ' + label)?.trim();
     if (!name) return;
-    const parent = kind === 'chapter' ? book?.id : kind === 'notebook' ? latest.selectedContainerId : null;
+    const parent = kind === 'chapter' ? book?.id : null;
     if (parent === undefined) return;
     looseMode = false;
     void invoke(() => actions.createContainer(kind === 'chapter' ? 'folder' : kind, name, parent));
   }
   function editTitle(item: ContainerView | WorksheetView, isContainer: boolean): void {
+    if ('kind' in item && item.kind === 'notebook') {
+      design(item.title, item.cover ?? '0-0', (name,cover) => void invoke(() => actions.renameContainer(item.id,name,item.metadataRevision,cover)));
+      return;
+    }
     const value = window.prompt('Neuer Titel', item.title);
     if (value === null || !value.trim() || value.trim() === item.title) return;
     const work = isContainer
@@ -321,7 +338,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   }
   function render(view: AppView): void {
     reader(!!view.openedId && !['error', 'conflict'].includes(view.save.state));
-    if (view.openedId !== latest?.openedId) toggleDrawer(false);
+
     importNotice.hidden = !view.openedId || !view.importNotice;
     importNotice.textContent = view.importNotice ?? '';
     updateMessage.textContent = (view.update?.message ?? '') + (view.update?.available && view.openedId ? ' Bitte zuerst das Blatt speichern und schließen.' : '');
@@ -333,13 +350,15 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     saveStatus.title = saving.text;
     saveStatus.dataset.short = saving.kind === 'saved' ? 'Gespeichert' : saving.kind === 'saving' ? 'Speichert …' : 'Lädt …';
     saveStatus.hidden = !view.openedId && view.save.state === 'idle' && !view.save.message;
+    saveNow.dataset.kind = saving.kind;
+    saveNow.title = saving.text;
     storageMessage.textContent = view.offline.ready ? view.offline.message : view.offline.message || 'Offline-Bereitschaft nicht bestätigt';
     storage.dataset.ready = String(view.offline.ready);
     importInput.onchange = () => { const file = importInput.files?.[0]; const target = importTarget; importTarget = undefined;
       if (file) void invoke(() => actions.importWorksheet(file, target)); importInput.value = ''; };
     backupInput.onchange = () => { const file = backupInput.files?.[0]; if (file) void invoke(() => actions.importBackup(file)); backupInput.value = ''; };
-    for (const btn of [createButton, importButton, newFolderButton, backupIn, backupOut, createNotebook, createChapter]) btn.disabled = view.busy;
-    for (const btn of [saveNow, workingCopy, pdf, sharePdf, close]) btn.disabled = view.busy || !view.openedId;
+    for (const btn of [gear, createButton, importButton, newFolderButton, backupIn, backupOut, createNotebook, createChapter]) btn.disabled = view.busy;
+    for (const btn of [saveNow, workingCopy, share, close]) btn.disabled = view.busy || !view.openedId;
     const items = view.containers;
     const selected = items.find(c => c.id === view.selectedContainerId);
     const book = notebookOf(items, view.selectedContainerId);
@@ -387,9 +406,11 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
       crumb.append(button(parent?.title ?? 'Alle Arbeitshefte', 'back', () => navigate(book.parentId), 'back-link'));
     } else crumb.textContent = view.openedId ? book?.title ?? 'Lose Seiten' : 'Bibliothek';
     tree.replaceChildren(); mobileNav.replaceChildren();
+    const navIcon = (key: string) => glyph(key === 'home' ? 'grid' : 'folder');
     function nav(label: string, id: string | null, active: boolean, glyph: string, depth = 0, free = false) {
       for (const host of [tree, mobileNav]) {
         const node = button(label, glyph, () => navigate(id, free), active ? 'nav selected' : 'nav');
+        if (glyph === 'home' || glyph === 'folder') node.firstChild?.replaceWith(navIcon(glyph));
         if (active) node.setAttribute('aria-current', 'page');
         node.disabled = view.busy;
         node.style.setProperty('--indent', (10 + Math.min(depth, 5) * 12) + 'px');
@@ -409,16 +430,28 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     const count = (n: number) => n === 1 ? '1 Seite' : n + ' Seiten';
     const tools = (item: ContainerView | WorksheetView) => {
       const container = 'kind' in item;
-      const row = el('div', 'item-tools');
-      const control = (label: string, glyph: string, run: () => void) => {
-        const b = button(label, glyph, run, 'tool');
-        b.title = label; b.disabled = view.busy;
-        b.lastChild?.remove(); row.append(b);
-      };
-      control('Umbenennen', 'edit', () => editTitle(item, container));
-      control('Verschieben', 'move', () => moveItem(item, container));
-      if (!container) control('Kopie erstellen', 'add', () => void invoke(() => actions.copyWorksheet(item.id)));
-      control('Löschen', 'remove', () => deleteItem(item, container));
+      const row = el('div','item-tools');
+      const trigger = button('Aktionen für ' + item.title, 'menu', () => {
+        const menu = el('div','item-menu');
+        menu.setAttribute('popover','auto');
+        const control = (label: string, run: () => void) => {
+          const action = el('button','',label);
+          action.onclick = () => { menu.hidePopover(); run(); };
+          menu.append(action);
+        };
+        control('Bearbeiten', () => editTitle(item,container));
+        control('Verschieben', () => moveItem(item,container));
+        if (!container) control('Kopie erstellen', () => void invoke(() => actions.copyWorksheet(item.id)));
+        control('Löschen', () => deleteItem(item,container));
+        const r = trigger.getBoundingClientRect();
+        menu.addEventListener('toggle',()=>{ if (!menu.matches(':popover-open')) menu.remove(); });
+        root.append(menu); menu.showPopover();
+        menu.style.left = Math.max(6, Math.min(innerWidth-menu.offsetWidth-6,r.right-menu.offsetWidth))+'px';
+        menu.style.top = (r.bottom + menu.offsetHeight < innerHeight ? r.bottom : Math.max(6,r.top-menu.offsetHeight))+'px';
+        menu.querySelector('button')?.focus();
+      },'tool');
+      trigger.textContent = '⋮'; trigger.disabled = view.busy; trigger.setAttribute('aria-haspopup','true');
+      row.append(trigger);
       return row;
     };
     heading.replaceChildren(headingCopy);
@@ -429,7 +462,8 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
       for (const notebook of books) {
         const card = el('article', 'book-card');
         const open = button(notebook.title, 'notebook', () => navigate(notebook.id), 'book-open');
-        open.replaceChildren(el('span', 'book-label', 'Arbeitsheft'), el('strong', 'book-name', notebook.title));
+        paint(open, notebook.cover ?? '0-0');
+        open.replaceChildren(el('strong', 'book-name', notebook.title));
         const meta = el('div', 'book-bottom');
         const total = pages.filter(w => notebookOf(items, w.containerId)?.id === notebook.id).length;
         meta.append(el('span', 'card-meta', count(total)), tools(notebook));
@@ -451,6 +485,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
       loose.forEach((w, index) => worksheetsGrid.append(pageRow(w, index + 1)));
     }
     if (book) {
+      heading.append(tools(book));
       const groups = groupsOf(book);
       const chapters = groups.slice(1).map(group => group.section);
       const total = groups.reduce((n, group) => n + group.rows.length, 0);
@@ -512,5 +547,5 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     runnerLabel.textContent = view.openedTitle || 'Arbeitsblatt';
     runnerMount.hidden = !view.openedId;
   }
-  return { render, runnerMount, measure: sizing.measure, dispose() { sizing.dispose(); root.replaceChildren(); } };
+  return { render, runnerMount, measure: sizing.measure, dispose() { sizing.dispose(); zoomWatch.disconnect(); settingsWatch.disconnect(); window.removeEventListener('keydown',keys); root.replaceChildren(); } };
 }

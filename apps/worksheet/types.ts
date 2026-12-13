@@ -4,6 +4,7 @@ export type WorksheetStatus = 'draft' | 'in-progress' | 'completed';
 export interface ContainerView {
   createdAt: string;
   chapterOrder?: number;
+  cover?: string;
   id: string;
   kind: ContainerKind;
   parentId: string | null;
@@ -39,9 +40,9 @@ export interface AppActions {
   selectContainer(id: string | null): Promise<void>;
   openWorksheet(id: string): Promise<void>;
   importWorksheet(file: File, target?: string): Promise<void>;
-  createContainer(kind: ContainerKind, title: string, parentId: string | null): Promise<void>;
+  createContainer(kind: ContainerKind, title: string, parentId: string | null, cover?: string): Promise<void>;
   splitChapter(title: string, section: string, before: string, snapshot: SectionSnapshot): Promise<void>;
-  renameContainer(id: string, title: string, metadataRevision: number): Promise<void>;
+  renameContainer(id: string, title: string, metadataRevision: number, cover?: string): Promise<void>;
   moveContainer(id: string, parentId: string | null, metadataRevision: number): Promise<void>;
   deleteContainer(id: string, metadataRevision: number): Promise<void>;
   renameWorksheet(id: string, title: string, metadataRevision: number): Promise<void>;
@@ -50,8 +51,7 @@ export interface AppActions {
   copyWorksheet(id: string): Promise<void>;
   saveNow(): Promise<void>;
   closeWorksheet(): Promise<void>;
-  exportPdf(): Promise<void>;
-  sharePdf(): Promise<void>;
+  prepareFile(format: 'pdf' | 'png' | 'html' | 'report', name: string): Promise<File>;
   exportBackup(): Promise<void>;
   importBackup(file: File): Promise<void>;
 }

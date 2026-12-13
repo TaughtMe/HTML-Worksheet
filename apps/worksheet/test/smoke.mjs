@@ -1,3 +1,4 @@
+import { preferences } from './controls.mjs';
 // Two remaining scoped integrations: actual backup file UI and the changed runner's lab-memory default.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -13,7 +14,7 @@ try {
   const page = await context.newPage(); await page.goto(app.origin); await page.locator('.storage-card[data-ready="true"]').waitFor({ timeout: 15000 });
   const source = '<h2>Backupprüfung</h2><input id="answer" type="text"><input id="check" type="checkbox"><button id="toggle" type="button" data-ws-action="toggle-checkbox" data-ws-target="check">Wechseln</button>';
   await page.getByLabel('HTML-Arbeitsblatt auswählen').setInputFiles({ name: 'Sicherung.html', mimeType: 'text/html', buffer: Buffer.from(source) }); await page.locator('.status-line').filter({ hasText: 'Revision 0' }).waitFor(); await page.frameLocator('iframe').locator('#answer').fill('Bestätigte Sicherungsantwort'); await page.frameLocator('iframe').locator('#toggle').click();
-  await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
+  await preferences(page);
   const [download] =  await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Sicherung exportieren', exact: true }).click()]); const path = output + '/ui-backup.json'; await download.saveAs(path); const backup = JSON.parse(await readFile(path, 'utf8'));
   assert.equal(backup.format, 'html-worksheet-backup'); assert.equal(backup.instances.length, 1); assert.deepEqual(backup.revisions[0].state.fields.map(x => x.value), ['Bestätigte Sicherungsantwort', true]);
   await importWorksheet(page, path, 'Sicherung importieren'); await page.waitForFunction(() => document.querySelectorAll('article.card').length === 2);

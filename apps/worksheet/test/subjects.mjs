@@ -1,3 +1,4 @@
+import { addBook } from './controls.mjs';
 import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright';
 import { startAppServer } from '../server.mjs';
@@ -46,7 +47,7 @@ try {
         await page.locator('iframe').waitFor({ state: 'detached' });
         await page.locator('.main>.toolbar').waitFor();
       };
-      await prompt('Arbeitsheft hinzufügen', 'Sprachen');
+      await addBook(page, 'Sprachen');
       await page.getByRole('heading', { name: 'Sprachen' }).waitFor();
       await open('Deutsch.html', deutsch);
       await f.locator('#subjekt').fill('Der Hund');

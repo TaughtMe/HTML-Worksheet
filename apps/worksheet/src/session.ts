@@ -1,3 +1,4 @@
+import { MAX_PAGES, MAX_PIXELS, type Raster } from './capture.ts';
 import { Budget, decode, exact, jsonLimits, positive, validateState } from '../../security-lab/src/contract.ts';
 import type { State } from '../../security-lab/src/contract.ts';
 import { childPolicy, strictChildPolicy } from '../../security-lab/src/runner-policy.ts';
@@ -20,6 +21,7 @@ export class DurableSession {
   ready: Promise<void>; private resolveReady!: () => void; private rejectReady!: (error: Error) => void;
   private phaseTimer?: ReturnType<typeof setTimeout>; private commitTimer?: ReturnType<typeof setTimeout>;
   private committing: Promise<void> | null = null; private snapshot: Snapshot | null = null; private snapshotPromise: Promise<ConfirmedSnapshot> | null = null;
+  private unconfirmed = false;
   private abort = new AbortController();
   constructor(repo: Repository, loaded: Opened, nonce: string, mount: HTMLElement, hooks: Hooks) {
     this.repo = repo; this.loaded = loaded; this.hooks = hooks; this.state = loaded.revision.state; this.revision = loaded.instance.headRevision;
@@ -46,13 +48,16 @@ export class DurableSession {
     this.deadline(5000); mount.append(this.frame);
   }
   private deadline(ms: number) { clearTimeout(this.phaseTimer); this.phaseTimer = setTimeout(() => this.close('TIMEOUT'), ms); }
-  private send(type: string, payload: unknown) {
+  private send(type: string, payload: unknown, ports: MessagePort[] = []) {
     if (this.phase === 'closed') return; jsonLimits(payload);
-    const data = JSON.stringify({ v: 1, sessionId: this.sessionId, seq: ++this.output, type, payload }); decode(data, [], this.outputBudget); this.port.postMessage(data);
+    const data = JSON.stringify({ v: 1, sessionId: this.sessionId, seq: ++this.output, type, payload }); decode(data, [], this.outputBudget); this.port.postMessage(data, ports);
   }
   private receive(event: MessageEvent) {
     try {
       const x = decode(event.data, event.ports, this.inputBudget), p = x.payload; check(x.sessionId === this.sessionId && x.seq === ++this.input, 'PROTOCOL');
+      if (x.type === 'DIRTY' && this.hooks.measure && this.phase === 'active' && exact(p, [])) {
+        this.unconfirmed = true; this.hooks.saving(); return;
+      }
       if (x.type === 'SHEET_SIZE' && this.hooks.measure && this.phase === 'active'
         && exact(p, ['width', 'height', 'single', 'index', 'count', 'gate']) && ['free', 'guided', 'locked'].includes(p.gate) && positive(p.width) && p.width <= 65536
         && positive(p.height) && p.height <= 65536 && typeof p.single === 'boolean'
@@ -94,7 +99,7 @@ export class DurableSession {
   private startCommit(payload: any, kind: 'STATE' | 'SNAPSHOT', id: number) {
     const next = validateState(payload.state, this.loaded.template.adapterManifest);
     if (this.loaded.template.adapterId === 'interactive-storage') unpackInteractive(next);
-    this.unsaved = next; this.hooks.saving();
+    this.unconfirmed = false; this.unsaved = next; this.hooks.saving();
     this.commitTimer = setTimeout(() => this.close('TIMEOUT', this.loaded.template.adapterId === 'interactive-storage'), 5000);
     const work = async () => {
       try {
@@ -103,7 +108,7 @@ export class DurableSession {
         if (this.phase === 'closed') return; // No ACK after close, even if a transaction completed just before cancellation.
         this.revision = result.revision; this.state = result.state; this.unsaved = null;
         this.send(kind + '_ACCEPTED', { [kind === 'STATE' ? 'changeId' : 'requestId']: id, revision: this.revision, durability: 'committed' });
-        this.hooks.confirmed(this.revision);
+        if (!this.unconfirmed) this.hooks.confirmed(this.revision);
         if (kind === 'SNAPSHOT' && this.loaded.template.adapterId !== 'interactive-storage') { const pending = this.snapshot; this.snapshot = null; if (pending) { clearTimeout(pending.timer); pending.resolve({ revision: this.revision, state: structuredClone(this.state) }); } }
       } catch (error) {
         if (this.phase === 'closed') return;
@@ -126,6 +131,39 @@ export class DurableSession {
       });
     };
     this.snapshotPromise = run().finally(() => { this.snapshotPromise = null; }); return this.snapshotPromise;
+  }
+  async raster(revision: number): Promise<Raster[]> {
+    check(this.phase === 'active' && !this.unconfirmed && this.revision === revision, 'STATE_BUSY');
+    const { port1, port2 } = new MessageChannel();
+    return new Promise((resolve, reject) => {
+      const close = () => {
+        clearTimeout(timer);
+        this.abort.signal.removeEventListener('abort', failed);
+        port1.close(); port2.close();
+      };
+      const failed = () => { close(); reject(Error('VISUAL_FAILED')); };
+      const timer = setTimeout(failed, 15000);
+      this.abort.signal.addEventListener('abort', failed, { once: true });
+      port1.onmessageerror = failed;
+      port1.onmessage = ({ data, ports }) => {
+        close();
+        try {
+          check(this.phase === 'active' && this.revision === revision && !this.unconfirmed && !this.committing, 'STATE_BUSY');
+          check(data !== 'SIZE', 'VISUAL_SIZE');
+          check(!ports.length && Array.isArray(data) && data.length > 0 && data.length <= MAX_PAGES, 'VISUAL_FAILED');
+          let area = 0;
+          for (const item of data) {
+            check(exact(item, ['width', 'height', 'pixels']) && positive(item.width) && item.width <= 4096
+              && positive(item.height) && item.height <= 12000 && item.pixels instanceof ArrayBuffer
+              && item.pixels.byteLength === 4 * item.width * item.height, 'VISUAL_FAILED');
+            area += item.width * item.height;
+            check(area <= MAX_PIXELS, 'VISUAL_SIZE');
+          }
+          resolve(data);
+        } catch (error) { reject(error); }
+      };
+      try { this.send('RENDER_VIEW', { revision }, [port2]); } catch { failed(); }
+    });
   }
   close(code = 'USER_CLOSE', preserveFrame = false) {
     if (this.phase === 'closed') return;
