@@ -33,7 +33,14 @@ function panel(title: string) {
   return d;
 }
 const colors = ['Petrol','Marine','Ziegelrot','Salbei','Ocker','Flieder','Beere','Graphit'];
-const patterns = ['Leinen','Karo','Punkte','Wellen'];
+const patterns = ['Einfarbig','Karo','Punkte','Wellen','Blätter','Bögen','Berge','Sternbilder'];
+export function bookCover(host: HTMLElement, title = '') {
+  const face = make('span', '', 'book-face');
+  const label = make('strong', title, 'book-name');
+  face.append(label);
+  host.replaceChildren(face);
+  return label;
+}
 export function paint(el: HTMLElement, cover: string) {
   const [ink, pattern] = cover.split('-');
   el.dataset.ink = ink; el.dataset.pattern = pattern;
@@ -43,28 +50,51 @@ export function design(title: string, cover: string, apply: (title: string, cove
   const form = make('form'), field = make('input'), preview = make('div','','book-open sample');
   field.value = title; field.placeholder = 'z. B. Mathematik 8'; field.maxLength = 80; field.required = true;
   field.setAttribute('aria-label','Heftname');
-  const label = make('strong', '', 'book-name'); preview.append(label);
+  const label = bookCover(preview);
   let [color, pattern] = cover.split('-').map(Number);
-  function draw() {
-    label.textContent = field.value.trim() || 'Mein Heft'; paint(preview, color + '-' + pattern);
-    form.querySelectorAll('button[data-ink]').forEach(b=>b.setAttribute('aria-pressed',String(b.getAttribute('data-ink') === String(color))));
-    form.querySelectorAll('button[data-design]').forEach(b=>b.setAttribute('aria-pressed',String(b.getAttribute('data-design') === String(pattern))));
-  }
+  d.classList.add('cover-picker');
   const opts = make('div','','design-values');
   const palette = make('div','','palette'), designs = make('div','','patterns');
-  colors.forEach((v,i) => {
-    const b = make('button'); b.type = 'button'; b.title=v; b.setAttribute('aria-label',v); b.dataset.ink=String(i);
-    b.onclick = () => {color=i;draw();}; palette.append(b);
+  for (const [group, name] of [[palette, 'Farbe'], [designs, 'Einband']] as const) {
+    group.setAttribute('role','group');
+    group.setAttribute('aria-label',name);
+  }
+  const swatches = colors.map((name,i) => {
+    const button = make('button');
+    button.type = 'button';
+    button.title = name;
+    button.setAttribute('aria-label',name);
+    button.dataset.ink = String(i);
+    button.onclick = () => { color = i; draw(); };
+    palette.append(button);
+    return button;
   });
-  patterns.forEach((v,i) => {
-    const b = make('button',v); b.type='button'; b.dataset.design=String(i);
-    b.onclick=()=>{pattern=i;draw();}; designs.append(b);
+  const choices = patterns.map((name,i) => {
+    const button = make('button'), thumb = make('span','','cover-thumb');
+    button.type = 'button';
+    button.dataset.design = String(i);
+    thumb.setAttribute('aria-hidden','true');
+    bookCover(thumb);
+    button.append(thumb,make('span',name));
+    button.onclick = () => { pattern = i; draw(); };
+    designs.append(button);
+    return { button, thumb };
   });
-  opts.append(make('strong','Heftname'),field,make('strong','Farbe'),palette,make('strong','Design'),designs);
+  function draw() {
+    paint(preview, color + '-' + pattern);
+    swatches.forEach((button,i) => button.setAttribute('aria-pressed',String(color === i)));
+    choices.forEach(({button, thumb},i) => {
+      button.setAttribute('aria-pressed',String(pattern === i));
+      paint(thumb, color + '-' + i);
+    });
+  }
+  opts.append(make('strong','Heftname'),field,make('strong','Farbe'),palette,make('strong','Einband'),designs);
   const grid = make('div','','design-grid'); grid.append(preview,opts);
   const submit = make('button',title ? 'Änderungen speichern' : 'Heft anlegen','primary');
   form.append(grid,submit);
-  field.oninput=draw;
+  const updateTitle = () => { label.textContent = field.value.trim() || 'Mein Heft'; };
+  field.oninput = updateTitle;
+  updateTitle();
   form.onsubmit = event => {
     event.preventDefault();
     if (!field.value.trim()) {field.focus();return;}

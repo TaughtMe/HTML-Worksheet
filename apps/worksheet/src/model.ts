@@ -53,7 +53,7 @@ export function validateInstance(x: InstanceRecord): void {
 export function validateContainer(x: ContainerRecord): void {
   const keys = ['id', 'schemaVersion', 'kind', 'parentId', 'title', 'metadataRevision', 'createdAt', 'updatedAt'];
   if (Object.hasOwn(x, 'cover')) {
-    check(x.kind === 'notebook' && typeof x.cover === 'string' && /^[0-7]-[0-3]$/.test(x.cover));
+    check(x.kind === 'notebook' && typeof x.cover === 'string' && /^[0-7]-[0-7]$/.test(x.cover));
     keys.push('cover');
   }
   if (Object.hasOwn(x, 'chapterOrder')) {

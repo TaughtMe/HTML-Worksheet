@@ -2,6 +2,44 @@ Stand: 13. Dezember 2026 (Europe/Berlin)
 
 # Entwicklungsstand
 
+## V.0.1.8 – Neue Heftübersicht und Einbandvorschau
+
+[Auftrag 2b66972dc0284be3a56dafca1780ff05](../Megamind-Vault/Aufgaben/2b66972dc0284be3a56dafca1780ff05.md) · [Prüfbefehle](../Megamind-Vault/checks.json) · [Protokolle](../Megamind-Vault/Pruefungen/) · [Bedienung](../apps/worksheet/README.md#hefte-und-kapitel)
+
+- Freigabestand `72c67e1` übernimmt das Layout bis `723c5f8` mit heller Seitenleiste, frontalen Einbänden, acht Farben und acht Designvorschauen. Die Release-Änderung betrifft nur die Paketversion und die zugehörige Lockdatei.
+- Lokaler Build `20261213.134337.845`. Alle 18 Projektbefehle bestanden mit Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5 und Poppler 26.09.0 unter Windows. Geprüft wurden unter anderem Auswahl und Wiederöffnen der Motive, Kreis-Werkstatt, lokale Sicherung und Versionswechsel mit gespeicherten Antworten.
+- Die bisherigen Kennungen bleiben gültig. Für eine Sicherung mit Blättern, Bögen, Bergen oder Sternbildern muss das Zielgerät mindestens V.0.1.8 verwenden. Kein physischer iPad-Test und keine neue Sicherheitsabnahme.
+
+## Coverauswahl beim Anlegen und Bearbeiten
+
+[Auftrag 15def22d09cf41b39d7efe76b6f47724](../Megamind-Vault/Aufgaben/15def22d09cf41b39d7efe76b6f47724.md) · [Prüfbefehle](../Megamind-Vault/checks.json) · [Protokolle](../Megamind-Vault/Pruefungen/)
+
+Build `20261213.132914.197`. Einfarbig nutzt die vorhandene Leinenkennung. Acht Vorschauen, Farbwechsel und Leertaste in `submission.mjs` geprüft. Zusätzlich in beiden Browsern bei 1120, 390 und 320 CSS-Pixeln ohne horizontalen Überlauf geprüft. Marine und Einfarbig blieben beim Bearbeiten nach Neuladen ausgewählt. Alle 18 Befehle über Megamind `weiter` (prüfen, goldfisch) bestanden. Windows, Node 24.24.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0. Keine Realgeräteprüfung oder Veröffentlichung.
+
+## Frontale Einbände ohne Stiftschlaufe
+
+[Auftrag 375a3798597c4cbca4ec723d727a2992](../Megamind-Vault/Aufgaben/375a3798597c4cbca4ec723d727a2992.md) · [Prüfbefehle](../Megamind-Vault/checks.json) · [Protokolle](../Megamind-Vault/Pruefungen/)
+
+Build `20261213.132312.710`. Die Motive Blätter, Bögen, Berge und Sternbilder wurden in beiden Browsern erstellt und nach Neuladen geprüft. Ältere Builds mit Musterwerten 0–3 akzeptieren keine neuen Kennungen 4–7. Bei 760 → 390 → 320 CSS-Pixeln bleiben die Heftreihen getrennt. Einmal abweichender Checkboxwert im Sicherungstest eines Zwischenstands, bei Einzelwiederholung und vollständigem Lauf bestanden. Ursache offen. Alle 18 Befehle über Megamind `weiter` (prüfen, goldfisch) bestanden. Windows, Node 24.24.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0. Keine Realgeräteprüfung oder Veröffentlichung.
+
+## Gemeinsame Heftansicht für Bibliothek und Vorschau
+
+[Auftrag e47003ff5cc14e8cb3a6d3898ba4a0ac](../Megamind-Vault/Aufgaben/e47003ff5cc14e8cb3a6d3898ba4a0ac.md) · [Prüfbefehle](../Megamind-Vault/checks.json) · [Protokolle](../Megamind-Vault/Pruefungen/)
+
+Zwischenstand mit sichtbarem Buchblock. Durch die neue Bildvorlage abgelöst. Die manuelle Zusatzprüfung zeigte nach Verkleinerung in WebKit überlappende Reihen. Folgeauftrag 375a3798597c4cbca4ec723d727a2992 prüft die Korrektur und die frontale Darstellung. Alle 18 Befehle über Megamind `weiter` (prüfen, goldfisch) bestanden. Windows, Node 24.24.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0. Keine Realgeräteprüfung oder Veröffentlichung.
+
+## Einbände nach Bildvorlagen
+
+[Auftrag 13cd71171de84662a1115da23b9d411e](../Megamind-Vault/Aufgaben/13cd71171de84662a1115da23b9d411e.md) · [Prüfbefehle](../Megamind-Vault/checks.json) · [Protokolle](../Megamind-Vault/Pruefungen/)
+
+Aufbauend auf `637a8d7` wurden nur die Styles für Umschläge und mobile Navigation angepasst. Build `20261213.125450.499` mit Playwright in Chromium bei 320, 390, 760, 1120 und 2560 CSS-Pixeln ohne horizontalen Überlauf. Bei 390 Pixeln passten beide Testnamen in die Banderole der Dialogvorschau. Lange Wörter können mitten im Wort umbrechen. Alle 18 Befehle über Megamind `weiter` (prüfen, goldfisch) bestanden. Windows, Node 24.24.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0. Keine Realgeräteprüfung oder Veröffentlichung.
+
+## Bibliothekslayout
+
+[Auftrag 4c27d5d82689496c9a3e7045813108e1](../Megamind-Vault/Aufgaben/4c27d5d82689496c9a3e7045813108e1.md) · [Prüfbefehle](../Megamind-Vault/checks.json) · [Protokolle](../Megamind-Vault/Pruefungen/)
+
+Helle Seitenleiste und vereinfachte Überschriften in ui.css. Playwright mit zwei Heften bei 320, 390, 760, 1120 und 2560 CSS-Pixeln ohne horizontalen Überlauf. Die anschließende Anpassung der Einbände wird separat geprüft. Alle 18 Befehle über Megamind `weiter` (prüfen, goldfisch) bestanden. Windows, Node 24.24.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0. Keine Realgeräteprüfung oder Veröffentlichung.
+
 ## V.0.1.7 - Heftgestaltung und Abgabe
 
 Auftrag [45613ec99b6b419bb0e59c9dc232100b](../Megamind-Vault/Aufgaben/45613ec99b6b419bb0e59c9dc232100b.md), Implementierung `e5daf5b` und `9863f30`, geprüfter lokaler Build `20261213.115326.890`. [Bedienung](../apps/worksheet/README.md#abgabe-und-korrektur), [Projektbefehle](../Megamind-Vault/checks.json), [Prüfprotokolle](../Megamind-Vault/Pruefungen/). Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0.

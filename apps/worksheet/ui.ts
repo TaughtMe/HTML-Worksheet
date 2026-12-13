@@ -1,4 +1,4 @@
-import { design, glyph, paint, shareDialog } from './src/dialogs.ts';
+import { bookCover, design, glyph, paint, shareDialog } from './src/dialogs.ts';
 import { sheetViewport } from './src/viewport.ts';
 import { chapterOrder, chronological, notebookOf } from './src/structure.ts';
 import { workbook } from './src/workbook.ts';
@@ -463,7 +463,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
         const card = el('article', 'book-card');
         const open = button(notebook.title, 'notebook', () => navigate(notebook.id), 'book-open');
         paint(open, notebook.cover ?? '0-0');
-        open.replaceChildren(el('strong', 'book-name', notebook.title));
+        bookCover(open, notebook.title);
         const meta = el('div', 'book-bottom');
         const total = pages.filter(w => notebookOf(items, w.containerId)?.id === notebook.id).length;
         meta.append(el('span', 'card-meta', count(total)), tools(notebook));

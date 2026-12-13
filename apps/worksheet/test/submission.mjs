@@ -27,7 +27,15 @@ try {
       assert(await page.locator('.storage-card').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight + 1));
       await click('Arbeitsheft hinzufügen');
       await page.getByLabel('Heftname').fill('Deutsch');
-      await click('Beere'); await click('Karo'); await click('Heft anlegen');
+      assert.equal(await btn('Einfarbig').getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('.cover-thumb').count(), 8);
+      await click('Beere');
+      assert.equal(await page.locator('.cover-thumb[data-ink="6"]').count(), 8);
+      await btn('Karo').focus();
+      await page.keyboard.press('Space');
+      assert.equal(await btn('Karo').getAttribute('aria-pressed'), 'true');
+      assert.equal(await btn('Einfarbig').getAttribute('aria-pressed'), 'false');
+      await click('Heft anlegen');
       await page.getByRole('heading', { name: 'Deutsch' }).waitFor();
       await page.locator('.back-link').click();
       await page.locator('.book-open[data-ink="6"][data-pattern="1"]').waitFor();
@@ -39,6 +47,17 @@ try {
       await btn('Sprache').waitFor();
       await page.reload(); await ready();
       await page.locator('.book-open[data-ink="4"][data-pattern="3"]').waitFor();
+      for (const [name, pattern] of [['Blätter', '4'], ['Bögen', '5'], ['Berge', '6'], ['Sternbilder', '7']]) {
+        await click('Aktionen für Sprache');
+        await click('Bearbeiten');
+        await click(name);
+        assert.equal(await page.locator('.sample').getAttribute('data-pattern'), pattern);
+        await click('Änderungen speichern');
+        const cover = page.locator('.book-open[data-ink="4"][data-pattern="' + pattern + '"]');
+        await cover.waitFor();
+        await page.reload(); await ready();
+        await cover.waitFor();
+      }
       await click('Sprache'); await btn('Seite hinzufügen').first().waitFor();
       const file = (name, html) => ({ name, mimeType: 'text/html', buffer: Buffer.from(html) });
       await importWorksheet(page, file('Test.html', fixture), 'Seite hinzufügen');
