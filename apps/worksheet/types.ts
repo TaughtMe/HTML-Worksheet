@@ -52,6 +52,8 @@ export interface AppActions {
   saveNow(): Promise<void>;
   closeWorksheet(): Promise<void>;
   prepareFile(format: 'pdf' | 'png' | 'html' | 'report', name: string): Promise<File>;
+  exportBook(id: string): Promise<void>;
+  importBook(file: File, confirm: (info: BookPreview) => Promise<boolean>): Promise<void>;
   exportBackup(): Promise<void>;
   importBackup(file: File): Promise<void>;
 }
@@ -66,4 +68,12 @@ export interface MountedUi {
 export interface SectionSnapshot {
   containers: ContainerView[];
   worksheets: WorksheetView[];
+}
+
+export interface BookPreview {
+  title: string;
+  existing: boolean;
+  chapters: string[];
+  pages: string[];
+  skipped: number;
 }

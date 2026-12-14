@@ -1,3 +1,5 @@
+import { additions, bookFile, readBook } from './book-file.ts';
+import type { BookPreview } from '../types.ts';
 import { chapterOrder, chronological, notebookOf, sectionSignature } from './structure.ts';
 import type { SectionSnapshot } from '../types.ts';
 import { backupString, check, emptyState, fitTitle, imported, initialInstance, initialRevision, now, parseBackup, recordBytes, templateBytes, stateHash, title, uuid, validateContainer, validateInstance, validateRecords, validateRevision, validateState, validateTemplate, validateTree } from './model.ts';
@@ -197,19 +199,71 @@ export class Repository {
   }
   async importBackup(file: File) {
     const data = await parseBackup(file), remap = new Map([...data.templates, ...data.instances, ...data.containers].map(x => [x.id, uuid()]));
+    // A restore gives every local record a fresh UUID. Retain the publication
+    // identity of a teacher's original as well as that of imported copies.
+    function lineage(record: ContainerRecord | InstanceRecord) {
+      if (record.origin) return {};
+      const parent = 'kind' in record ? record.id : record.containerId;
+      const root = notebookOf(data.containers, parent);
+      if (!root) return {};
+      const book = data.containers.find(c => c.id === root.id)!.origin?.book ?? root.id;
+      return { origin: { book, item: record.id } };
+    }
     const copied: Records = {
       templates: data.templates.map(t => ({ ...t, id: remap.get(t.id)! })),
-      containers: data.containers.map(c => ({ ...c, id: remap.get(c.id)!, parentId: c.parentId === null ? null : remap.get(c.parentId)!, metadataRevision: 0 })),
-      instances: data.instances.map(i => ({ ...i, id: remap.get(i.id)!, templateVersionId: remap.get(i.templateVersionId)!, containerId: i.containerId === null ? null : remap.get(i.containerId)!, headRevision: 0, metadataRevision: 0 })),
+      containers: data.containers.map(c => ({ ...c, ...lineage(c), id: remap.get(c.id)!, parentId: c.parentId === null ? null : remap.get(c.parentId)!, metadataRevision: 0 })),
+      instances: data.instances.map(i => ({ ...i, ...lineage(i), id: remap.get(i.id)!, templateVersionId: remap.get(i.templateVersionId)!, containerId: i.containerId === null ? null : remap.get(i.containerId)!, headRevision: 0, metadataRevision: 0 })),
       revisions: data.revisions.map(r => ({ ...r, instanceId: remap.get(r.instanceId)!, revision: 0 }))
     };
     await validateRecords(copied);
-    await transaction(this.db, ['templates', 'instances', 'containers', 'revisions', 'meta'], 'readwrite', async tx => {
-      check(await request(tx.objectStore('templates').count()) + copied.templates.length <= 32 && await request(tx.objectStore('instances').count()) + copied.instances.length <= 256, 'LIBRARY_LIMIT');
-      const containers = await request<ContainerRecord[]>(tx.objectStore('containers').getAll());
-      check(containers.filter(c => c.kind === 'folder').length + copied.containers.filter(c => c.kind === 'folder').length <= 256 && containers.filter(c => c.kind === 'notebook').length + copied.containers.filter(c => c.kind === 'notebook').length <= 64, 'LIBRARY_LIMIT'); validateTree([...containers, ...copied.containers]);
-      await capacity(tx, copied.templates.reduce((n, t) => n + t.sourceBytes.length, 0), copied.revisions.reduce((n, r) => n + stateSize(r.state), 0), copied.templates.reduce((n, t) => n + templateBytes(t), 0) + [...copied.instances, ...copied.containers, ...copied.revisions].reduce((n, x) => n + recordBytes(x), 0));
-      for (const name of ['templates', 'instances', 'containers', 'revisions'] as const) for (const record of copied[name]) tx.objectStore(name).add(record);
-    }); this.changed();
+    await transaction(this.db, stores, 'readwrite', tx => appendRecords(tx, copied));
+    this.changed();
   }
+  async exportBook(id: string) {
+    return transaction(this.db, ['containers', 'instances', 'templates'], 'readonly', async tx => {
+      const library = await bookLibrary(tx);
+      return bookFile(id, library, await request(tx.objectStore('templates').getAll()));
+    });
+  }
+  async importBook(file: File, confirm: (info: BookPreview) => Promise<boolean>) {
+    const pkg = await readBook(file).catch(error => {
+      if (error instanceof Error && error.message === 'BOOK_SIZE') throw error;
+      throw Error('BOOK_INVALID');
+    });
+    const preview = additions(pkg, await this.list());
+    if (!await confirm(preview.info)) return;
+    if (!preview.records.containers.length && !preview.records.instances.length) return preview.target;
+    await transaction(this.db, stores, 'readwrite', async tx => {
+      const plan = additions(pkg, await bookLibrary(tx));
+      check(plan.signature === preview.signature, 'SECTION_CHANGED');
+      // A teacher can distribute a fresh exercise using the same HTML as a
+      // previous one. Only the immutable source is reusable, never the answers.
+      const saved: TemplateRecord[] = await request(tx.objectStore('templates').getAll());
+      const added: TemplateRecord[] = [];
+      for (const t of plan.records.templates) {
+        const same = [...saved, ...added].find(s => s.sourceHash === t.sourceHash && s.adapterId === t.adapterId
+          && s.adapterVersion === t.adapterVersion && JSON.stringify(s.adapterManifest) === JSON.stringify(t.adapterManifest)
+          && s.sourceBytes.length === t.sourceBytes.length && s.sourceBytes.every((v,i) => v === t.sourceBytes[i]));
+        if (!same) added.push(t);
+        else for (const p of plan.records.instances) if (p.templateVersionId === t.id) p.templateVersionId = same.id;
+      }
+      await appendRecords(tx, { ...plan.records, templates: added });
+    });
+    this.changed();
+    return preview.target;
+  }
+}
+
+async function bookLibrary(tx: IDBTransaction) {
+  const containers: ContainerRecord[] = await request(tx.objectStore('containers').getAll());
+  const worksheets: InstanceRecord[] = await request(tx.objectStore('instances').getAll());
+  return { containers, worksheets };
+}
+
+async function appendRecords(tx: IDBTransaction, copied: Records) {
+  check(await request(tx.objectStore('templates').count()) + copied.templates.length <= 32 && await request(tx.objectStore('instances').count()) + copied.instances.length <= 256, 'LIBRARY_LIMIT');
+  const containers = await request<ContainerRecord[]>(tx.objectStore('containers').getAll());
+  check(containers.filter(c => c.kind === 'folder').length + copied.containers.filter(c => c.kind === 'folder').length <= 256 && containers.filter(c => c.kind === 'notebook').length + copied.containers.filter(c => c.kind === 'notebook').length <= 64, 'LIBRARY_LIMIT'); validateTree([...containers, ...copied.containers]);
+  await capacity(tx, copied.templates.reduce((n, t) => n + t.sourceBytes.length, 0), copied.revisions.reduce((n, r) => n + stateSize(r.state), 0), copied.templates.reduce((n, t) => n + templateBytes(t), 0) + [...copied.instances, ...copied.containers, ...copied.revisions].reduce((n, x) => n + recordBytes(x), 0));
+  for (const name of ['templates', 'instances', 'containers', 'revisions'] as const) for (const record of copied[name]) tx.objectStore(name).add(record);
 }

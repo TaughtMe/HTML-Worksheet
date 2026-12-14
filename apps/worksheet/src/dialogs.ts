@@ -1,7 +1,8 @@
-import type { AppActions } from '../types.ts';
+import type { AppActions, BookPreview } from '../types.ts';
 import type { Format } from './submission.ts';
 export function glyph(name: string) {
   const paths: Record<string,string> = {
+    importBook: 'M12 2v12m-5-5 5 5 5-5M4 13v7h16v-7',
     settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6M10 2h4l.6 2.6 2 .9 2.3-1.3 2.8 3-1.4 2.3.8 2 2 .6v3l-2.5.7-.9 2 1.1 2-2.8 2.2-2-1.2-2 .7-.5 2h-4l-.6-2.4-2-.9-2 1.1-2.5-2.8 1.3-2.2-.8-2L1 14v-4l2.2-.6.9-2-1-2L6 3l2 1.5 1.6-.6Z',
     save: 'M4 3h12l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM7 3v6h9V3M7 21v-8h10v8',
     share: 'M8 9H4v12h16V9h-4M12 15V2M7 7l5-5 5 5',
@@ -151,4 +152,35 @@ export function shareDialog(actions: AppActions) {
   d.onclose = () => { if (url) setTimeout(()=>URL.revokeObjectURL(url), 60000); };
   d.append(make('strong','Name oder Kennung'),name,make('strong','Dateiformat'),format,help,info,row);
   reset(); d.showModal(); name.focus();
+}
+
+export function confirmBook(info: BookPreview): Promise<boolean> {
+  const count = info.pages.length + info.chapters.length;
+  const caption = !info.existing ? 'Heft übernehmen' : count ? 'Heft ergänzen' : 'Heft ist aktuell';
+  const d = panel(caption);
+  d.classList.add('book-preview');
+  d.append(make('strong',info.title,'incoming-title'));
+  const detail = make('div','','incoming-list');
+  for (const [label, items] of [['Kapitel', info.chapters], ['Arbeitsblätter', info.pages]] as const) {
+    if (!items.length) continue;
+    detail.append(make('strong', label + ' · ' + items.length));
+    const list = make('ul');
+    for (const name of items) list.append(make('li',name));
+    detail.append(list);
+  }
+  if (count) d.append(detail);
+  d.append(make('p', info.existing
+    ? (count ? 'Nur die aufgeführten Inhalte kommen hinzu.' : 'Diese Datei enthält keine neuen Inhalte.')
+      + ' Deine bisherigen Blätter und Antworten bleiben erhalten.'
+    : 'Du erhältst eine eigene Kopie unter „Alle Arbeitshefte“. Deine Antworten bleiben auf diesem Gerät.', 'card-meta'));
+  const row = make('div','','creator-actions');
+  const cancel = make('button','Abbrechen','secondary');
+  const apply = make('button', info.existing && !count ? 'Heft öffnen' : caption, 'primary');
+  cancel.onclick = () => d.close();
+  apply.onclick = () => d.close('apply');
+  row.append(cancel,apply); d.append(row);
+  return new Promise(resolve => {
+    d.onclose = () => resolve(d.returnValue === 'apply');
+    d.showModal(); apply.focus();
+  });
 }

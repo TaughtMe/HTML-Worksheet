@@ -1,10 +1,10 @@
 {
   "script": "test:app:repository",
   "command": "node apps/worksheet/test/repository.mjs",
-  "start": "2026-12-13T13:43:40.395Z",
-  "end": "2026-12-13T13:43:45.098Z",
+  "start": "2026-12-14T16:40:03.084Z",
+  "end": "2026-12-14T16:40:08.243Z",
   "node": "v24.23.0",
   "exitCode": 0,
-  "stdout": "pass native IDB commit, CAS, stale delete and metadata conflict \npass native quota exception and aborted transaction preserve committed head and usage \npass 35 import/delete cycles reclaim templates and backup accounting \npass source capacity refuses the ninth import atomically and exports every admitted record \npass backup merge remaps identities and malformed backup makes no partial writes \npass chapter splits preserve order, reject stale membership, roll back and survive backup \n",
+  "stdout": "pass native IDB commit, CAS, stale delete and metadata conflict \npass native quota exception and aborted transaction preserve committed head and usage \npass 35 import/delete cycles reclaim templates and backup accounting \npass source capacity refuses the ninth import atomically and exports every admitted record \npass backup merge remaps identities and malformed backup makes no partial writes \npass chapter splits preserve order, reject stale membership, roll back and survive backup \npass book distribution skips editions, retains renamed work and restores teacher and student IDs \npass book imports reject invalid, concurrent, cancelled and over-capacity writes atomically \n",
   "stderr": ""
 }

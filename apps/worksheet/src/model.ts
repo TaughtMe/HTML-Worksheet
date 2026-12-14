@@ -9,8 +9,8 @@ export type AdapterId = 'standard-fields' | 'interactive-storage';
 export type ParsedTemplate = StrictTemplate | ReturnType<typeof normalizeInteractive>;
 import type { ContainerKind, ContainerView, WorksheetView } from '../types.ts';
 export interface TemplateRecord { id: string; schemaVersion: 1; sourceBytes: Uint8Array; sourceHash: string; mediaType: 'text/html'; encoding: 'utf-8'; title: string; adapterId: AdapterId; adapterVersion: 1; adapterManifest: Field[]; createdAt: string }
-export interface InstanceRecord extends WorksheetView { schemaVersion: 1; createdAt: string }
-export interface ContainerRecord extends ContainerView { schemaVersion: 1; createdAt: string; updatedAt: string }
+export interface InstanceRecord extends WorksheetView { origin?: Origin; schemaVersion: 1; createdAt: string }
+export interface ContainerRecord extends ContainerView { origin?: Origin; schemaVersion: 1; createdAt: string; updatedAt: string }
 export interface RevisionRecord { schemaVersion: 1; instanceId: string; revision: number; adapterId: AdapterId; adapterVersion: 1; state: State; stateHash: string; committedAt: string }
 export interface Records { templates: TemplateRecord[]; instances: InstanceRecord[]; containers: ContainerRecord[]; revisions: RevisionRecord[] }
 export const uuid = () => crypto.randomUUID();
@@ -45,13 +45,21 @@ export async function validateTemplate(t: TemplateRecord): Promise<ParsedTemplat
   const parsed = normalize(new TextDecoder('utf-8', { fatal: true }).decode(t.sourceBytes), new Uint8Array(t.sourceBytes));
   check(JSON.stringify(parsed.manifest) === JSON.stringify(t.adapterManifest), 'MANIFEST'); return parsed;
 }
+interface Origin { book: string; item: string }
+function originKeys(x: ContainerRecord | InstanceRecord) {
+  if (!Object.hasOwn(x, 'origin')) return [];
+  const o = x.origin;
+  check(exact(o, ['book', 'item']) && validId(o.book) && validId(o.item));
+  check((o.book === o.item) === ('kind' in x && x.kind === 'notebook'));
+  return ['origin'];
+}
 export function validateInstance(x: InstanceRecord): void {
-  check(exact(x, ['id', 'schemaVersion', 'templateVersionId', 'containerId', 'title', 'status', 'headRevision', 'metadataRevision', 'createdAt', 'updatedAt']));
+  check(exact(x, [...originKeys(x), 'id', 'schemaVersion', 'templateVersionId', 'containerId', 'title', 'status', 'headRevision', 'metadataRevision', 'createdAt', 'updatedAt']));
   check(validId(x.id) && x.schemaVersion === 1 && validId(x.templateVersionId) && (x.containerId === null || validId(x.containerId)) && ['draft', 'in-progress', 'completed'].includes(x.status) && revision(x.headRevision) && revision(x.metadataRevision));
   title(x.title); date(x.createdAt); date(x.updatedAt);
 }
 export function validateContainer(x: ContainerRecord): void {
-  const keys = ['id', 'schemaVersion', 'kind', 'parentId', 'title', 'metadataRevision', 'createdAt', 'updatedAt'];
+  const keys = [...originKeys(x), 'id', 'schemaVersion', 'kind', 'parentId', 'title', 'metadataRevision', 'createdAt', 'updatedAt'];
   if (Object.hasOwn(x, 'cover')) {
     check(x.kind === 'notebook' && typeof x.cover === 'string' && /^[0-7]-[0-7]$/.test(x.cover));
     keys.push('cover');
@@ -83,8 +91,8 @@ export async function initialRevision(instanceId: string, state: State, adapterI
   if (adapterId === 'interactive-storage') unpackInteractive(state);
   return { schemaVersion: 1, instanceId, revision: 0, adapterId, adapterVersion: 1, state, stateHash: await stateHash(state), committedAt: now() };
 }
-function base64(data: Uint8Array): string { let text = ''; for (let i = 0; i < data.length; i += 32768) text += String.fromCharCode(...data.subarray(i, i + 32768)); return btoa(text); }
-function unbase64(value: unknown): Uint8Array { check(exact(value, ['encoding', 'data']) && value.encoding === 'base64' && typeof value.data === 'string' && value.data.length <= 2796204 && /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value.data), 'BASE64'); const result = Uint8Array.from(atob(value.data), c => c.charCodeAt(0)); check(base64(result) === value.data, 'BASE64'); return result; }
+export function base64(data: Uint8Array): string { let text = ''; for (let i = 0; i < data.length; i += 32768) text += String.fromCharCode(...data.subarray(i, i + 32768)); return btoa(text); }
+export function unbase64(value: unknown): Uint8Array { check(exact(value, ['encoding', 'data']) && value.encoding === 'base64' && typeof value.data === 'string' && value.data.length <= 2796204 && /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value.data), 'BASE64'); const result = Uint8Array.from(atob(value.data), c => c.charCodeAt(0)); check(base64(result) === value.data, 'BASE64'); return result; }
 export async function validateRecords(data: Records): Promise<void> {
   check(data.templates.length <= 32 && data.instances.length <= 256 && data.containers.filter(x => x.kind === 'notebook').length <= 64 && data.containers.filter(x => x.kind === 'folder').length <= 256, 'BACKUP_LIMIT');
   const templates = new Map(data.templates.map(t => [t.id, t])), instances = new Map(data.instances.map(x => [x.id, x]));

@@ -1,6 +1,16 @@
-Stand: 13. Dezember 2026 (Europe/Berlin)
+Stand: 14. Dezember 2026 (Europe/Berlin)
 
 # Entwicklungsstand
+
+## V.0.1.9 – Heftvorlagen und ergänzende Updates
+
+[Auftrag 6a206b3243cb46d9b7d7aa01f7aede4f](../Megamind-Vault/Aufgaben/6a206b3243cb46d9b7d7aa01f7aede4f.md) · [Bedienung](../apps/worksheet/README.md#heft-verteilen-und-ergänzen) · [Prüfbefehle](../Megamind-Vault/checks.json) · [Prüfprotokolle](../Megamind-Vault/Pruefungen/)
+
+- Implementierung `b2c4a86`, lokaler Build `20261214.163959.355`. Alle 18 Befehle bestanden. Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0.
+- Der [Oberflächentest](../apps/worksheet/test/book-file.mjs) nutzt getrennte Lehrer- und Schülerprofile. Download, Übernahme ohne Lehrerantwort, Abbruch, Ergänzung, erneuter Import und Erhalt der Antwort sind in Chromium und WebKit geprüft. Zusatzprüfung in Chromium mit der Kreis-Werkstatt, allen zehn Stationen und einem späteren Kapitel mit Kreis-Heft.
+- Der [Speichertest](../apps/worksheet/test/repository-browser.ts) prüft unter anderem übersprungene Ausgaben, Eigenimport, lokale Änderungen, abweichende HTML-Quelle bei bekannter ID, Antwort- und Revisionsgleichheit, Backup-Rundlauf, mehrdeutige Zuordnung, ungültige Daten, Konkurrenz und vollständigen Abbruch bei Kapazitätsfehlern.
+- Separater Sol-Planreview und zwei Codeprüfungen. Nach dem ersten Review bleiben Herkunftskennungen auch bei der Wiederherstellung ursprünglicher Lehrerhefte erhalten. Identische HTML-Quellen mit gleichem Adapter und Manifest können mehrere leere Bearbeitungen nutzen. Keine offenen kritischen Befunde im Nachreview.
+- Vorlagen enthalten die HTML-Quellen einschließlich dort eingebauter Lösungen. Keine Authentifizierung der Herausgeber, keine automatische Synchronisierung. Bibliotheksgrenzen gelten weiterhin. Kein physischer iPad-Test, kein Test der Verteilung über externe Dienste, keine unabhängige menschliche Sicherheitsabnahme.
 
 ## V.0.1.8 – Neue Heftübersicht und Einbandvorschau
 

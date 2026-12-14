@@ -40,7 +40,7 @@ try {
       await page.locator('.back-link').click();
       await page.locator('.book-open[data-ink="6"][data-pattern="1"]').waitFor();
       await click('Aktionen für Deutsch');
-      assert.deepEqual(await page.locator('.item-menu button').allTextContents(), ['Bearbeiten','Verschieben','Löschen']);
+      assert.deepEqual(await page.locator('.item-menu button').allTextContents(), ['Bearbeiten','Verschieben','Als .heft exportieren','Löschen']);
       await click('Bearbeiten');
       await page.getByLabel('Heftname').fill('Sprache');
       await click('Ocker'); await click('Wellen'); await click('Änderungen speichern');

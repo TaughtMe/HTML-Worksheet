@@ -55,6 +55,30 @@ Mit „Erstellen“ und „Kreis-Heft ausprobieren“ wird eine eigene lokale Ar
 - **Alle einklappen** lässt die Abschnittsüberschriften stehen. Auch der Bereich **Ohne Kapitel** ist einklappbar. Der Klappzustand gilt bis zum Neuladen der App.
 - Vor der Umstellung angelegte Hefte und Ordner bleiben lesbar. Ordner innerhalb eines Hefts erscheinen als Kapitel. Beim Aufteilen speichert die App die Reihenfolge der Geschwisterkapitel im optionalen Feld `chapterOrder`. Unnummerierte Kapitel folgen chronologisch. Die neue App liest alte Sicherungen, ältere Versionen mit strenger Feldprüfung können neue Sicherungen mit `chapterOrder` ablehnen. Für einen Import mindestens V.0.1.2 verwenden. Sicherungsexport und -import stehen am unteren Rand.
 
+## Heft verteilen und ergänzen
+
+**Lehrkraft**
+
+1. Das Heft anlegen oder ein vorhandenes Heft öffnen. Kapitel einrichten und HTML-Dateien als Seiten hinzufügen.
+2. Im Dreipunktmenü des Hefts **Als .heft exportieren** wählen. Die Datei enthält dieses Heft mit Einband, Kapiteln und den HTML-Originalen. Gespeicherte Eingaben und Bearbeitungsstände gehören nicht zur Vorlage. Was schon im HTML selbst steht, bleibt enthalten, auch vorgegebene Werte und Lösungen.
+3. Die Datei beispielsweise über den Klassenordner bereitstellen. Für eine Ergänzung im selben Heft weiterarbeiten, erneut exportieren und die aktuelle Datei bereitstellen. Der Dateiname darf sich ändern. Die App lädt nichts selbstständig hoch und ruft keine Aktualisierungen ab.
+
+**Lernende**
+
+1. In **Alle Arbeitshefte** auf **Heft importieren** tippen und die Datei auswählen. Nur Vorlagen aus bekannter Quelle öffnen. Die Kennungen bestätigen keine Urheberschaft.
+2. Die Vorschau prüfen. **Heft übernehmen** legt die erste Kopie auf dem Gerät an. Beim nächsten Mal zeigt **Heft ergänzen** nur fehlende Kapitel und Blätter. Enthält die Datei nichts Neues, öffnet **Heft öffnen** den vorhandenen Stand.
+3. Bei jeder Ausgabe genügt die neueste vollständige Datei. In der Zwischenzeit ausgelassene Blätter sind enthalten, sofern die Lehrkraft sie im Heft belassen hat.
+
+**Was bleibt erhalten?**
+
+Die Zuordnung erfolgt über feste Kennungen. Umbenannte Hefte bleiben erkennbar. Ein neu angelegtes gleichnamiges Heft erhält seine eigene Kennung. Vorhandene Blätter behalten Inhalt, Antworten, Status und Zuordnung. Neue Kapitel und Blätter kommen am Ende des jeweiligen Abschnitts hinzu. Die App gleicht weder nachträgliche Verschiebungen noch Löschungen der Lehrkraft ab. Wer ein Blatt auf dem eigenen Gerät gelöscht hat, kann es beim nächsten Import als neue leere Kopie zurückbekommen. Für eine Korrektur die überarbeitete HTML-Datei als zusätzliches Blatt mit eindeutigem Titel anlegen.
+
+**Gerätewechsel und Grenzen**
+
+Die JSON-Sicherung überträgt den gesamten Bestand einschließlich Antworten, die Heftdatei verteilt Vorlagen. Die Zuordnung bleibt bei einer Wiederherstellung auf einem neuen Gerät erhalten. Existieren nach mehrfachem Einlesen einer Sicherung mehrere Kopien mit derselben Heftkennung, bricht der Heftimport ab. Erst die richtige Kopie bestimmen und den Bestand sichern. Alte App-Versionen kennen die neuen Zuordnungsdaten nicht. Vor der Übernahme auf V.0.1.9 oder höher aktualisieren.
+
+Es gelten die Speichergrenzen der Bibliothek. Eine Heftdatei ist auf 32 MiB begrenzt. Passt die Ergänzung nicht vollständig oder ändert sich die Zuordnung während der Vorschau, wird nichts hinzugefügt.
+
 ## Arbeitsblätter erstellen
 
 Mit **Einstellungen** (Zahnrad oben rechts) und **Erstellen** öffnet sich die lokale Vorbereitung für einen KI-Chat. Thema, Lerngruppe, Lernziel und Aufgabentypen sind optional. **Prompt kopieren** übernimmt den vollständigen Auftrag inklusive technischer Grenzen. Wenn der Browser die Zwischenablage sperrt, den markierten Text manuell kopieren. Erst beim Einfügen in einen externen Dienst verlassen die Angaben die App. Nur erfundene Beispiele verwenden. Die heruntergeladene HTML-Datei im Heft über **Seite hinzufügen** importieren und vor dem Unterricht Lösungen sowie Wiederöffnen prüfen.

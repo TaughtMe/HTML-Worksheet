@@ -11,6 +11,9 @@ const nonce = scriptNonce;
 const view: AppView = { containers: [], worksheets: [], selectedContainerId: null, openedId: null, openedTitle: '', save: { state: 'idle', message: '' }, offline: { ready: false, message: 'Offline-Dateien werden vorbereitet …' }, busy: true, error: null };
 let repo: Repository, session: DurableSession | null = null, refreshTicket = 0, databaseReady = false;
 const errors: Record<string, string> = {
+  BOOK_INVALID: 'Diese Datei ist keine gültige Heftvorlage oder enthält ein nicht unterstütztes Blatt. Es wurde nichts übernommen.',
+  BOOK_SIZE: 'Die Heftvorlage ist zu groß. Bitte in kleinere Hefte aufteilen.',
+  BOOK_AMBIGUOUS: 'Dieses Heft oder Kapitel lässt sich nicht eindeutig zuordnen. Es wurde nichts geändert.',
   VISUAL_FAILED: 'Die Abbildung konnte nicht erstellt werden. Versuche es erneut oder wähle den Textbericht.',
   VISUAL_SIZE: 'Das Blatt ist für die Bildausgabe zu groß. Wähle den Textbericht.',
   STATE_BUSY: 'Das Blatt hat sich während des Speicherns weiter verändert. Es bleibt geöffnet. Bitte die laufende Interaktion beenden und erneut speichern oder schließen.',
@@ -126,6 +129,12 @@ const actions: AppActions = {
     } catch (e) { throw Error(message(e instanceof Error ? e : Error('VISUAL_FAILED'))); }
     finally { view.busy = false; render(); }
   },
+  exportBook: id => operation(async () => { download(await repo.exportBook(id)); }),
+  importBook: (file, confirm) => operation(async () => {
+    if (session) throw Error('Bitte das geöffnete Blatt zuerst schließen.');
+    const id = await repo.importBook(file, confirm);
+    if (id) view.selectedContainerId = id;
+  }),
   exportBackup: () => operation(async () => { if (session) await checkpoint('export'); const json = await repo.exportBackup(); download(new File([json], 'arbeitsblaetter-sicherung.json', { type: 'application/json' })); }),
   importBackup: file => operation(async () => { if (session) await checkpoint('close'); await repo.importBackup(file); })
 };

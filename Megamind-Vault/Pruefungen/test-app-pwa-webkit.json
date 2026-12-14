@@ -1,8 +1,8 @@
 {
   "script": "test:app:pwa:webkit",
   "command": "node apps/worksheet/test/pwa.mjs --webkit",
-  "start": "2026-12-13T13:47:07.555Z",
-  "end": "2026-12-13T13:48:07.890Z",
+  "start": "2026-12-14T16:44:00.735Z",
+  "end": "2026-12-14T16:45:02.337Z",
   "node": "v24.23.0",
   "exitCode": 0,
   "stdout": "PASS fixed manifest fields, original PNG dimensions, build hashes, local/Pages MIME and foreign paths\nPASS tampered initial install rejected without release cache: /shell-template\nPASS tampered initial install rejected without release cache: /app.js\nPASS tampered initial install rejected without release cache: /manifest.webmanifest\nPASS tampered initial install rejected without release cache: /icons/icon-192.png\nPASS tampered initial install rejected without release cache: /icons/icon-512.png\nPASS tampered initial install rejected without release cache: /icons/apple-touch-icon.png\nPASS browser CSP permits manifest and all PNGs; readiness requires every cached asset\nPASS failed update preserves active complete release and locally saved answers\nPASS stopped origin: old shell, bundle, manifest, every icon and saved answer survive with fresh nonce\n",

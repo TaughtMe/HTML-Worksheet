@@ -1,4 +1,4 @@
-import { bookCover, design, glyph, paint, shareDialog } from './src/dialogs.ts';
+import { confirmBook, bookCover, design, glyph, paint, shareDialog } from './src/dialogs.ts';
 import { sheetViewport } from './src/viewport.ts';
 import { chapterOrder, chronological, notebookOf } from './src/structure.ts';
 import { workbook } from './src/workbook.ts';
@@ -148,6 +148,17 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   const backupOut = button('Sicherung exportieren', 'export', actions.exportBackup);
   const backupIn = button('Sicherung importieren', 'import', () => backupInput.click());
   const backupInput = el('input', 'sr-only'); backupInput.type = 'file'; backupInput.accept = '.json,application/json'; backupInput.setAttribute('aria-label', 'Sicherungsdatei auswählen');
+  // Some iPad file providers hide unknown extensions when accept is set.
+  // Validate the actual package in the repository instead.
+  const bookInput = el('input','sr-only');
+  bookInput.type = 'file'; bookInput.setAttribute('aria-label','Heftdatei auswählen');
+  const bringBook = button('Heft importieren','import',()=>bookInput.click(),'bring-book');
+  bringBook.title = 'Eine .heft-Datei öffnen oder ein bestehendes Heft ergänzen';
+  bringBook.firstChild?.replaceWith(glyph('importBook'));
+  bookInput.onchange = () => {
+    const file = bookInput.files?.[0]; bookInput.value = '';
+    if (file) void invoke(() => actions.importBook(file, confirmBook));
+  };
   toolbar.append(gear);
   backupTools.append(backupInput, backupIn, backupOut);
   const teacher = el('div','settings-row'); teacher.append(createButton,importButton);
@@ -243,7 +254,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   });
   settingsWatch.observe(settings,{attributes:true,attributeFilter:['open']});
   main.append(toolbar, errorBox, heading, runnerWrap, library);
-  shell.append(sidebar, main, storage, importInput); root.append(shell, createDialog,settings);
+  shell.append(sidebar, main, storage, importInput, bookInput); root.append(shell, createDialog,settings);
   function reader(on: boolean) {
     if (shell.classList.contains('reading') === on) return;
     shell.classList.toggle('reading', on);
@@ -357,7 +368,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     importInput.onchange = () => { const file = importInput.files?.[0]; const target = importTarget; importTarget = undefined;
       if (file) void invoke(() => actions.importWorksheet(file, target)); importInput.value = ''; };
     backupInput.onchange = () => { const file = backupInput.files?.[0]; if (file) void invoke(() => actions.importBackup(file)); backupInput.value = ''; };
-    for (const btn of [gear, createButton, importButton, newFolderButton, backupIn, backupOut, createNotebook, createChapter]) btn.disabled = view.busy;
+    for (const btn of [gear, bringBook, createButton, importButton, newFolderButton, backupIn, backupOut, createNotebook, createChapter]) btn.disabled = view.busy;
     for (const btn of [saveNow, workingCopy, share, close]) btn.disabled = view.busy || !view.openedId;
     const items = view.containers;
     const selected = items.find(c => c.id === view.selectedContainerId);
@@ -441,6 +452,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
         };
         control('Bearbeiten', () => editTitle(item,container));
         control('Verschieben', () => moveItem(item,container));
+        if (container && item.kind === 'notebook') control('Als .heft exportieren', () => void invoke(() => actions.exportBook(item.id)));
         if (!container) control('Kopie erstellen', () => void invoke(() => actions.copyWorksheet(item.id)));
         control('Löschen', () => deleteItem(item,container));
         const r = trigger.getBoundingClientRect();
@@ -459,6 +471,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     containersGrid.hidden = !!book || showingLoose;
     if (!book && !showingLoose) {
       if (selected) heading.append(tools(selected));
+      else heading.append(bringBook);
       for (const notebook of books) {
         const card = el('article', 'book-card');
         const open = button(notebook.title, 'notebook', () => navigate(notebook.id), 'book-open');

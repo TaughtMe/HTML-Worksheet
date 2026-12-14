@@ -340,3 +340,12 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 .book-open .book-name{font-size:16px}.shell>.storage-card{font-size:11px;flex-wrap:wrap;gap:3px}
 }
 @media(max-width:520px){.panel{padding:22px 16px}.view-tools{bottom:7px;right:7px}.view-tools>button{font-size:11px}.zoom-tools .zoom-button{min-width:32px}.view-tools{max-width:calc(100% - 14px);flex-wrap:wrap;justify-content:flex-end}}
+
+.bring-book{flex:none;display:inline-flex;align-items:center;gap:7px;border-radius:10px;padding:10px 14px;min-height:42px;background:#e1f1ed;color:#145d54;font-size:14px;font-weight:600}
+.bring-book:hover{background:#cde7e0}.bring-book svg{width:18px;height:18px}
+.item-menu{width:min(222px,95vw)}
+.incoming-title{display:block;overflow-wrap:anywhere}.book-preview .incoming-title{font-size:19px}
+.incoming-list{margin:18px 0;padding:16px;background:#eff5f4;border-radius:12px;max-height:38dvh;overflow:auto;overflow-wrap:anywhere}
+.incoming-list ul{margin:6px 0 15px;padding-left:22px;font-size:15px;line-height:1.55}.incoming-list ul:last-child{margin-bottom:0}
+.book-preview .card-meta{line-height:1.55}.book-preview .creator-actions{justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:600px){.heading-row:has(.bring-book)>div:first-child{flex-basis:100%}.heading-row:has(.bring-book){flex-wrap:wrap;gap:10px}.bring-book{min-height:40px}}
