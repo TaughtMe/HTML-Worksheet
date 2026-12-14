@@ -20,7 +20,7 @@ try {
       const close = async () => {
         await click('Blatt schließen');
         await page.locator('iframe').waitFor({ state: 'detached' });
-        await page.locator('.main>.toolbar').waitFor();
+        await page.locator('.heading-row').waitFor();
       };
       await addBook(page, 'Geometrie');
       await page.getByRole('heading', { name: 'Geometrie', exact: true }).waitFor();

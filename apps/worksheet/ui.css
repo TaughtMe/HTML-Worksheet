@@ -205,6 +205,7 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 .main>.toolbar .gear{border:0;border-radius:8px;color:var(--muted)}
 .heading-row{min-height:42px;padding-right:54px;margin-bottom:32px;align-items:center;gap:12px}
 .heading-row>div:first-child{min-width:0}
+.main>.toolbar[hidden]~.heading-row{padding-right:0;flex-wrap:nowrap}
 .page-title{font:650 clamp(24px,2.4vw,30px)/1.22 system-ui;letter-spacing:-.035em;color:inherit;overflow-wrap:anywhere}
 .crumb:not(:has(.back-link)){display:none}
 .book-grid{grid-template-columns:repeat(auto-fill,clamp(164px,15vw,216px));gap:24px clamp(20px,2.3vw,36px);align-items:start}

@@ -24,7 +24,7 @@ try {
   await page.waitForFunction(() => globalThis.delayedContainer === true);
   assert.equal(await page.getByRole('button', { name: 'Einstellungen', exact: true }).isDisabled(), true);
   const source = '<input id="check" type="checkbox"><button id="toggle" type="button" data-ws-action="toggle-checkbox" data-ws-target="check">Toggle</button>';
-  await importWorksheet(page, { name: 'busy-import.html', mimeType: 'text/html', buffer: Buffer.from(source) });
+  await importWorksheet(page, { name: 'busy-import.html', mimeType: 'text/html', buffer: Buffer.from(source) }, 'Seite hinzufügen');
   await page.locator('.status-line').filter({ hasText: 'Revision 0' }).waitFor(); assert.equal(await page.locator('iframe').count(), 1);
   const screenshots = await captureApp(page, 'apps/worksheet/test-results');
   result = { screenshots, result: 'pass', browserVersion: browser.version(), delayedNativeTransactionMs: 400, importedAfterEnabledButton: true }; console.log('PASS file chooser waits for real pending container transaction');

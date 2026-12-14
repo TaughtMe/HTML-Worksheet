@@ -16,8 +16,16 @@ try {
       const btn = (p,name) => p.getByRole('button',{name,exact:true});
       const click = (p,name) => btn(p,name).click();
       const field = p => p.frameLocator('iframe').locator('#answer');
-      const book = p => p.getByRole('heading',{name:'Mathe',exact:true}).waitFor();
-      const back = async p => { await p.locator('.back-link').click(); await btn(p,'Heft importieren').waitFor(); };
+      const book = async p => {
+        await p.getByRole('heading',{name:'Mathe',exact:true}).waitFor();
+        assert.equal(await btn(p,'Einstellungen').count(),0);
+        assert(await btn(p,'Aktionen für Mathe').isVisible());
+      };
+      const back = async p => {
+        await p.locator('.back-link').click();
+        await btn(p,'Heft importieren').waitFor();
+        assert(await btn(p,'Einstellungen').isVisible());
+      };
       const fits = async p => assert(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
       for (const p of [teacher,pupil]) {
         p.setDefaultTimeout(10000); await p.goto(host.origin); await ready(p); await fits(p);

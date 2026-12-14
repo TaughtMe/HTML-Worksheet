@@ -11,7 +11,7 @@ const source = '<h2>Mobiles Navigationsblatt</h2><input id="answer" type="text">
 let browser, server, result; const visits = [];
 async function prompt(page, label, value) { page.once('dialog', dialog => dialog.accept(value)); await page.getByRole('button', { name: label, exact: true }).click(); }
 async function addSheet(page, title) {
-  await importWorksheet(page, { name: title + '.html', mimeType: 'text/html', buffer: Buffer.from(source) });
+  await importWorksheet(page, { name: title + '.html', mimeType: 'text/html', buffer: Buffer.from(source) }, 'Seite hinzufügen');
   await page.locator('.status-line').filter({ hasText: 'Revision 0' }).waitFor();
   await page.getByRole('button', { name: 'Blatt schließen', exact: true }).click(); await page.locator('iframe').waitFor({ state: 'detached' });
 }
@@ -33,6 +33,8 @@ try {
   await addSheet(page, 'Mehrwertsteuer');
   await prompt(page, 'Kapitel vor Seite 2 einfügen', chapter);
   await action(chapter).waitFor();
+  assert.equal(await action('Einstellungen').count(), 0);
+  assert(await action('Aktionen für ' + notebook).isVisible());
   assert.deepEqual(await cards(), ['Einstieg','Rabatte','Mehrwertsteuer']);
   await action(chapter).click();
   assert.deepEqual(await cards(), ['Einstieg']);

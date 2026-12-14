@@ -1,8 +1,8 @@
 {
   "script": "test:app:books",
   "command": "node apps/worksheet/test/mobile-navigation.mjs && node apps/worksheet/test/book-file.mjs",
-  "start": "2026-12-14T16:40:19.114Z",
-  "end": "2026-12-14T16:40:38.245Z",
+  "start": "2026-12-14T16:58:00.809Z",
+  "end": "2026-12-14T16:58:19.516Z",
   "node": "v24.23.0",
   "exitCode": 0,
   "stdout": "PASS visible mobile navigation: All -> notebook -> chapter with distinct cards\nchromium PASS isolated teacher/pupil, interactive .heft download, cancel, append, reimport and retained answer\nwebkit PASS isolated teacher/pupil, interactive .heft download, cancel, append, reimport and retained answer\n",

@@ -45,7 +45,7 @@ try {
       const close = async () => {
         await btn('Blatt schließen').click();
         await page.locator('iframe').waitFor({ state: 'detached' });
-        await page.locator('.main>.toolbar').waitFor();
+        await page.locator('.heading-row').waitFor();
       };
       await addBook(page, 'Sprachen');
       await page.getByRole('heading', { name: 'Sprachen' }).waitFor();

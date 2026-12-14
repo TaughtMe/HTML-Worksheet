@@ -373,6 +373,7 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     const items = view.containers;
     const selected = items.find(c => c.id === view.selectedContainerId);
     const book = notebookOf(items, view.selectedContainerId);
+    toolbar.hidden = !!book;
     const pages = [...view.worksheets].sort(chronological);
     function groupsOf(notebook: ContainerView) {
       const sections = [notebook];

@@ -1,8 +1,8 @@
 {
   "script": "build",
   "command": "node apps/security-lab/build.mjs",
-  "start": "2026-12-14T16:39:58.310Z",
-  "end": "2026-12-14T16:39:58.696Z",
+  "start": "2026-12-14T16:57:41.237Z",
+  "end": "2026-12-14T16:57:41.578Z",
   "node": "v24.23.0",
   "exitCode": 0,
   "stdout": "security-lab build complete\n",

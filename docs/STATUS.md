@@ -2,6 +2,13 @@ Stand: 14. Dezember 2026 (Europe/Berlin)
 
 # Entwicklungsstand
 
+## V.0.1.10 – Heftansicht ohne Zahnrad
+
+[Auftrag 150f4768f4674073b5216cdb2e04bfee](../Megamind-Vault/Aufgaben/150f4768f4674073b5216cdb2e04bfee.md) · [Prüfbefehle](../Megamind-Vault/checks.json) · [Prüfprotokolle](../Megamind-Vault/Pruefungen/)
+
+- Implementierung `39a4e1b`, lokaler Build `20261214.165742.234`. Im Heft und seinen Kapiteln bleibt das Dreipunktmenü erreichbar. Die Übersicht zeigt das Zahnrad wieder. Das bisherige Tastenkürzel bleibt erhalten.
+- Alle 18 Befehle bestanden. Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5 und Poppler 26.09.0. Die Tests prüfen den Wechsel beim Öffnen, Importieren und Schließen eines Hefts. Zusätzlich `node apps/worksheet/test/import-busy.mjs` und `node apps/worksheet/test/subjects.mjs` bestanden. Bedienprüfung in Chromium bei 320, 390, 820 und 1280 CSS-Pixeln ohne horizontalen Überlauf. Kein physischer iPad-Test. Keine Änderungen an Speicherung oder Sandbox.
+
 ## V.0.1.9 – Heftvorlagen und ergänzende Updates
 
 [Auftrag 6a206b3243cb46d9b7d7aa01f7aede4f](../Megamind-Vault/Aufgaben/6a206b3243cb46d9b7d7aa01f7aede4f.md) · [Bedienung](../apps/worksheet/README.md#heft-verteilen-und-ergänzen) · [Prüfbefehle](../Megamind-Vault/checks.json) · [Prüfprotokolle](../Megamind-Vault/Pruefungen/)

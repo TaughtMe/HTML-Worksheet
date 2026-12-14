@@ -48,6 +48,8 @@ Mit „Erstellen“ und „Kreis-Heft ausprobieren“ wird eine eigene lokale Ar
 
 ## Hefte und Kapitel
 
+Das Zahnrad für die Einstellungen steht oben rechts in der Übersicht. Im geöffneten Heft findest du dort das Dreipunktmenü für das Heft. Über den Zurück-Pfeil gelangst du wieder zu den Einstellungen.
+
 - **Alle Arbeitshefte** zeigt alle vorhandenen Hefte, auch die aus Ordnern. Die App hat keinen separaten Archivstatus für Hefte. Ein Ordner zeigt seine direkt zugeordneten Hefte. Auf schmalen Bildschirmen stehen Ordner und Navigation oben.
 - **+ Arbeitsheft** legt im ausgewählten Ordner ein Heft an und öffnet es. Name, eine von acht Farben und eines von acht Designs lassen sich beim Anlegen und später über das Dreipunktmenü unter **Bearbeiten** wählen. Die Vorschau zeigt Einfarbig, Karo, Punkte, Wellen, Blätter, Bögen, Berge und Sternbilder in der gewählten Farbe. Vor dem Import einer Sicherung mit einem der vier neuen Motive auf anderen Geräten zuerst auf V.0.1.8 oder höher aktualisieren. Das Menü enthält auch **Verschieben** und **Löschen**. Bei Ordnern steht es neben der Überschrift des geöffneten Ordners.
 - **Lose Seiten** erscheint bei Blättern außerhalb von Heften. Über das Dreipunktmenü lässt sich eine Seite in ein Heft oder Kapitel verschieben. Vorhandene Antworten bleiben dabei am Blatt.

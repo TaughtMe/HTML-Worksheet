@@ -2,6 +2,8 @@ export async function preferences(page) {
   if (await page.locator('.reading').count()) {
     await page.getByRole('button', { name: 'Blatt schließen', exact: true }).focus();
     await page.keyboard.press('Control+,');
+  } else if (await page.locator('.main>.toolbar[hidden]').count()) {
+    await page.keyboard.press('Control+,');
   } else await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
   await page.locator('dialog.settings[open]').waitFor();
 }
