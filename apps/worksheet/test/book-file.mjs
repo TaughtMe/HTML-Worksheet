@@ -30,6 +30,22 @@ try {
       for (const p of [teacher,pupil]) {
         p.setDefaultTimeout(10000); await p.goto(host.origin); await ready(p); await fits(p);
       }
+      for (const p of [teacher,pupil]) {
+        const footer = p.locator('footer.storage-card');
+        assert.match(await footer.innerText(), /Betatest · Nur Beispieldaten/);
+        for (const name of ['Impressum','Datenschutz']) {
+          await footer.getByRole('link',{name,exact:true}).click();
+          const info = p.getByRole('dialog',{name,exact:true});
+          await info.waitFor();
+          assert(await info.locator('a[href^="mailto:"]').isVisible());
+          assert.equal(await info.getByText(/Cloudflare Pages/).isVisible(),name === 'Datenschutz');
+          assert(await info.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().bottom <= innerHeight));
+          if (name === 'Impressum') await p.keyboard.press('Escape');
+          else await info.getByRole('button',{name:'Schließen'}).click();
+          await p.waitForURL(host.origin + '/');
+          assert(!await info.isVisible());
+        }
+      }
       const publish = async () => {
         await click(teacher,'Aktionen für Mathe');
         const event = teacher.waitForEvent('download');

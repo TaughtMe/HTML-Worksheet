@@ -150,6 +150,11 @@ try {
     page.on('dialog', dialog => dialog.accept());
     const response = await page.goto(origin); assert(response.fromServiceWorker());
     await page.locator('.storage-card[data-ready="true"]').waitFor(); assert.equal((await status(page)).version, oldVersion);
+    await page.getByRole('link', {name:'Datenschutz', exact:true}).click();
+    const privacy = page.getByRole('dialog', {name:'Datenschutz'});
+    await privacy.getByText(/Cloudflare Pages/).waitFor();
+    await privacy.getByRole('button', {name:'Schließen'}).click();
+    await page.waitForURL(origin + '/');
     assert.notEqual(await page.locator('script[nonce]').evaluate(x => x.nonce), initialNonce);
     assert.equal(await page.locator('html').getAttribute('data-app-version'), oldVersion);
     for (const asset of PWA_ASSETS.filter(x => x.precache)) {

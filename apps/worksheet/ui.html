@@ -16,6 +16,40 @@
   </head>
   <body>
     <div id="app"></div>
+    <dialog id="legal-info" class="panel legal-panel" aria-labelledby="legal-heading">
+      <header>
+        <h2 id="legal-heading">Impressum</h2>
+        <button type="button" class="panel-close" aria-label="Schließen">×</button>
+      </header>
+      <div class="legal-body" tabindex="0">
+        <p class="beta-note"><strong>Meine Hefte im Betatest</strong><br>
+          Bitte nutze nur erfundene Beispiele und keine echten Schülerdaten. Funktionen können sich ändern und Daten können verloren gehen. Sichere wichtige Hefte vor einem Update.</p>
+        <h3>Anbieter und Datenschutzkontakt</h3>
+        <address>
+          Name und Anschrift auf Anfrage<br>
+          <a href="mailto:toby.bryson@sksbg.de">toby.bryson@sksbg.de</a>
+        </address>
+        <p>Die Angaben zum Anbieter und zum Verantwortlichen für den Datenschutz sind noch unvollständig.</p>
+        <section class="privacy-info" hidden>
+          <h3>Deine Arbeit auf diesem Gerät</h3>
+          <p>Die App speichert Hefte, importierte Dateien, Eingaben und Bearbeitungsstände im Browserprofil auf diesem Gerät (IndexedDB). So kannst du später weiterarbeiten. Für den Offline-Start legt der Browser App-Dateien in einem Zwischenspeicher ab. Es gibt kein Benutzerkonto und keine automatische Übertragung deiner Hefte an den Betreiber.</p>
+          <p>Wer dasselbe Browserprofil benutzt, kann deine Hefte sehen. Du kannst einzelne Blätter löschen. Wenn du die Websitedaten der App löschst, entfernst du auch die lokalen Hefte und den Offline-Speicher. Der Browser kann Speicher selbst freigeben. Exportierte Dateien musst du getrennt löschen.</p>
+          <h3>Export und Teilen</h3>
+          <p>Eine Sicherung enthält auch Antworten. Eine .heft-Datei enthält die Originalblätter ohne separat gespeicherte Bearbeitungen. Prüfe auch die Vorlagen auf persönliche Angaben. Bei einer Abgabe können Antworten und deine Kennung in der Datei stehen. Verwende eine erfundene Kennung. Beim Teilen bestimmst du die Ziel-App und den Empfänger. Für den weiteren Versand gelten die Regeln des gewählten Dienstes.</p>
+          <h3>Aufruf und Updates</h3>
+          <p>Cloudflare Pages liefert die App aus. Beim Online-Abruf und bei Updateprüfungen verarbeitet Cloudflare, Inc. (USA) technische Daten wie IP-Adresse, Zeitpunkt, angeforderte Datei und Browserangaben für die Übertragung, Fehleranalyse und Abwehr von Angriffen. Ohne Verbindungsdaten ist der Online-Abruf nicht möglich. Dein Browser kann bei Netzwerkfehlern technische Berichte an Cloudflare senden.</p>
+          <p>Für Aktivitätsprotokolle nennt Cloudflare <a href="https://www.cloudflare.com/legal/data-act-addendum/" target="_blank" rel="noopener noreferrer">standardmäßig sieben Tage</a>. Ob solche Protokolle für diese App anfallen und wie lange sie konkret gespeichert werden, ist noch ungeklärt. Daten können außerhalb des Europäischen Wirtschaftsraums verarbeitet werden. Cloudflare beschreibt dafür je nach Übermittlung das EU-US Data Privacy Framework oder EU-Standardvertragsklauseln.</p>
+          <p><a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Datenschutzhinweise von Cloudflare</a> ·
+            <a href="https://www.cloudflare.com/cloudflare-customer-dpa/" target="_blank" rel="noopener noreferrer">Garantien für Datenübermittlungen</a></p>
+          <h3>Kontakt und Rechtsgrundlagen</h3>
+          <p>Wenn du freiwillig eine E-Mail sendest, werden deine Adresse und deine Nachricht zur Beantwortung über die beteiligten E-Mail-Dienste verarbeitet. Schicke keine echten Schülerdaten mit.</p>
+          <p>Für technisch unbedingt erforderliche Zugriffe auf dein Gerät gilt § 25 Abs. 2 Nr. 2 TDDDG. Die datenschutzrechtlichen Rechtsgrundlagen für den Betrieb und die Kontaktaufnahme sowie die Löschfristen für Anfragen sind noch zu klären.</p>
+          <h3>Deine Rechte</h3>
+          <p>Du kannst den oben genannten Kontakt um Auskunft, Berichtigung oder Löschung bitten. Je nach Voraussetzung hast du auch das Recht auf Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Du kannst dich bei einer Datenschutzaufsichtsbehörde beschweren, zum Beispiel an deinem Wohnort. Der Betreiber trifft keine automatisierten Entscheidungen über dich und erstellt keine Nutzungsprofile.</p>
+        </section>
+        <p class="legal-date">Stand 14. Dezember 2026</p>
+      </div>
+    </dialog>
     <script nonce="__APP_NONCE__" src="/app.js" integrity="__APP_INTEGRITY__"></script>
   </body>
 </html>

@@ -113,12 +113,23 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   const tree = el('nav', 'tree'); tree.setAttribute('aria-label', 'Ordner und Arbeitshefte');
   const mobileNav = el('nav', 'mobile-nav'); mobileNav.setAttribute('aria-label', 'Schnellnavigation');
   const spacer = el('div', 'sidebar-spacer');
-  const storage = el('section', 'storage-card');
+  const storage = el('footer', 'storage-card');
   const storageTitle = el('div', 'storage-title');
   const storageMessage = el('div', 'storage-message');
   const storageDot = el('span', 'icon', icon('offline')); storageDot.setAttribute('aria-hidden', 'true');
   storageTitle.append(storageDot, document.createTextNode('Dieses Gerät'));
-  storage.append(storageTitle, storageMessage);
+  const device = el('div', 'device-info');
+  device.append(storageTitle, storageMessage);
+  const links = el('nav', 'legal-links');
+  links.setAttribute('aria-label', 'Rechtliches');
+  links.append(el('span', 'beta-label', 'Betatest · Nur Beispieldaten'));
+  for (const title of ['Impressum', 'Datenschutz']) {
+    const link = el('a', '', title);
+    link.href = '#' + title.toLowerCase();
+    link.setAttribute('aria-haspopup', 'dialog');
+    links.append(link);
+  }
+  storage.append(device, links);
   sidebar.append(brand, navSection, tree, mobileNav, spacer);
 
   const main = el('main', 'main');
@@ -255,6 +266,27 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
   settingsWatch.observe(settings,{attributes:true,attributeFilter:['open']});
   main.append(toolbar, errorBox, heading, runnerWrap, library);
   shell.append(sidebar, main, storage, importInput, bookInput); root.append(shell, createDialog,settings);
+  const legal = document.querySelector<HTMLDialogElement>('#legal-info')!;
+  const legalHeading = legal.querySelector('h2')!;
+  function syncLegal() {
+    const privacy = location.hash === '#datenschutz';
+    if (!privacy && location.hash !== '#impressum') {
+      if (legal.open) legal.close();
+      return;
+    }
+    legalHeading.textContent = privacy ? 'Datenschutz' : 'Impressum';
+    legal.querySelector<HTMLElement>('.privacy-info')!.hidden = !privacy;
+    legal.querySelector<HTMLElement>('.legal-body')!.scrollTop = 0;
+    if (!legal.open) legal.showModal();
+  }
+  legal.querySelector('button')!.onclick = () => legal.close();
+  legal.onclose = () => {
+    if (!legal.open && ['#impressum', '#datenschutz'].includes(location.hash)) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+  };
+  window.addEventListener('hashchange', syncLegal);
+  syncLegal();
   function reader(on: boolean) {
     if (shell.classList.contains('reading') === on) return;
     shell.classList.toggle('reading', on);
@@ -561,5 +593,5 @@ export function mountUi(root: HTMLElement, actions: AppActions): MountedUi {
     runnerLabel.textContent = view.openedTitle || 'Arbeitsblatt';
     runnerMount.hidden = !view.openedId;
   }
-  return { render, runnerMount, measure: sizing.measure, dispose() { sizing.dispose(); zoomWatch.disconnect(); settingsWatch.disconnect(); window.removeEventListener('keydown',keys); root.replaceChildren(); } };
+  return { render, runnerMount, measure: sizing.measure, dispose() { window.removeEventListener('hashchange', syncLegal); sizing.dispose(); zoomWatch.disconnect(); settingsWatch.disconnect(); window.removeEventListener('keydown',keys); root.replaceChildren(); } };
 }

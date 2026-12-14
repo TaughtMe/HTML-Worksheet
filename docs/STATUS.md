@@ -2,6 +2,14 @@ Stand: 14. Dezember 2026 (Europe/Berlin)
 
 # Entwicklungsstand
 
+## V.0.1.11 - Betatest, Impressum und Datenschutz
+
+[Auftrag 8f06e2f7b81c4ba9b6377f6b348e259e](../Megamind-Vault/Aufgaben/8f06e2f7b81c4ba9b6377f6b348e259e.md) · [Prüfbefehle](../Megamind-Vault/checks.json) · [Prüfprotokolle](../Megamind-Vault/Pruefungen/)
+
+- Implementierung `053440a`, lokaler Build `20261214.172109.306`. Die Fußzeile in Bibliothek und Heft verlinkt auf [Impressum](https://html-arbeitsblatt-app.pages.dev/#impressum) und [Datenschutz](https://html-arbeitsblatt-app.pages.dev/#datenschutz). Die Dialoge sind Bestandteil der lokal zwischengespeicherten App. Das geöffnete Blatt behält seine volle Fläche.
+- Alle 18 Befehle bestanden. Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5 und Poppler 26.09.0. `test:app:books` prüft Betahinweis, Kontakt, Dialogwechsel und Schließen auf zwei Bildschirmgrößen. Beide PWA-Tests öffnen die Datenschutzhinweise bei gestopptem Server. In Chromium zusätzlich Direktaufruf, Neuladen, Vor/Zurück und Fußzeile bei 320, 390, 820, 1024 und 1280 CSS-Pixeln geprüft. Kein physischer iPad-Test.
+- Vorläufiger Stand nach Betreibervorgabe. Name und Anschrift auf Anfrage reichen für ein öffentliches Angebot nach § 18 Abs. 1 MStV nicht aus. Verantwortlichkeit, Rechtsgrundlagen, konkrete Hosting-Vereinbarungen, Speicherfristen und ggf. Datenschutzbeauftragte bleiben zu klären. Keine rechtliche Abnahme oder Freigabe für echte Schülerdaten.
+
 ## V.0.1.10 – Heftansicht ohne Zahnrad
 
 [Auftrag 150f4768f4674073b5216cdb2e04bfee](../Megamind-Vault/Aufgaben/150f4768f4674073b5216cdb2e04bfee.md) · [Prüfbefehle](../Megamind-Vault/checks.json) · [Prüfprotokolle](../Megamind-Vault/Pruefungen/)

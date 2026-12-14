@@ -176,7 +176,7 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 }
 .shell:not(.reading)>.sidebar{
   background:#f6f7f6;padding:32px 16px 14px;position:sticky;top:0;min-height:0;
-  height:calc(100dvh - 36px);border-right:1px solid var(--line);gap:8px
+  height:auto;align-self:stretch;border-right:1px solid var(--line);gap:8px
 }
 .brand{font:650 19px system-ui;display:flex;align-items:center;gap:9px;padding:0 10px 24px;letter-spacing:-.55px}
 .brand svg{color:#17665a;width:24px;height:24px}
@@ -350,3 +350,32 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 .incoming-list ul{margin:6px 0 15px;padding-left:22px;font-size:15px;line-height:1.55}.incoming-list ul:last-child{margin-bottom:0}
 .book-preview .card-meta{line-height:1.55}.book-preview .creator-actions{justify-content:flex-end;flex-wrap:wrap}
 @media(max-width:600px){.heading-row:has(.bring-book)>div:first-child{flex-basis:100%}.heading-row:has(.bring-book){flex-wrap:wrap;gap:10px}.bring-book{min-height:40px}}
+
+/* Let the first grid row shrink when the footer wraps on portrait tablets. */
+@media(min-width:761px){.shell:not(.reading)>.sidebar{max-height:calc(100dvh - 36px)}}
+@media(max-width:359px){.shell .legal-links{gap:0 8px}.shell .beta-label{padding-inline:4px}}
+.shell>.storage-card{justify-content:space-between;gap:4px 18px;flex-wrap:wrap;padding:2px 18px}
+.device-info,.legal-links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px}
+.device-info{flex:1 1 420px;justify-content:flex-start;text-align:left}
+.legal-links{margin-inline:auto;gap:0 14px}
+.beta-label{font-weight:600;color:#805015;background:#fff3db;border-radius:6px;padding:3px 7px}
+.legal-links a,.legal-body a{color:#145d54;text-underline-offset:3px}
+.legal-links a{display:inline-flex;align-items:center;min-height:31px;font-weight:600}
+.legal-links a:hover,.legal-body a:hover{text-decoration-thickness:2px}
+@media(max-width:1020px){
+  .shell>.storage-card{justify-content:center;padding:8px 12px 4px}
+  .device-info{flex-basis:100%;justify-content:center;text-align:center}
+  .legal-links a{min-height:36px}
+}
+.legal-panel{width:min(610px,94vw);padding:0;overflow:hidden;background:white}
+.legal-panel[open]{display:flex;flex-direction:column}
+.legal-panel header{position:relative;padding:18px 22px;border-bottom:1px solid var(--line)}
+.legal-panel h2{margin:0 42px 0 0}
+.legal-panel .panel-close{top:10px;right:12px;width:44px;height:44px;font-size:24px}
+.legal-body{padding:18px 22px;overscroll-behavior:contain;overflow:auto;overflow-wrap:anywhere;font-size:15px;line-height:1.55}
+.legal-body:focus-visible{outline:2px solid #145d54;outline-offset:-3px}
+.legal-body h3{margin:20px 0 6px;font-size:17px}
+.legal-body address{font-style:normal}
+.legal-body p{margin:0 0 10px}
+.legal-body .beta-note{background:#fff6e6;color:#644115;padding:12px 15px;border-radius:12px}
+.legal-body .legal-date{font-size:13px;color:var(--muted);margin:18px 0 0}
