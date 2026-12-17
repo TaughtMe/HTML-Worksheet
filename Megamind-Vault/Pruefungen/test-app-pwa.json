@@ -1,10 +1,10 @@
 {
   "script": "test:app:pwa",
   "command": "node apps/worksheet/test/pwa.mjs",
-  "start": "2026-12-14T17:24:44.108Z",
-  "end": "2026-12-14T17:24:53.182Z",
+  "start": "2026-12-17T07:25:22.971Z",
+  "end": "2026-12-17T07:25:36.173Z",
   "node": "v24.23.0",
   "exitCode": 0,
-  "stdout": "PASS fixed manifest fields, original PNG dimensions, build hashes, local/Pages MIME and foreign paths\nPASS tampered initial install rejected without release cache: /shell-template\nPASS tampered initial install rejected without release cache: /app.js\nPASS tampered initial install rejected without release cache: /manifest.webmanifest\nPASS tampered initial install rejected without release cache: /icons/icon-192.png\nPASS tampered initial install rejected without release cache: /icons/icon-512.png\nPASS tampered initial install rejected without release cache: /icons/apple-touch-icon.png\nPASS browser CSP permits manifest and all PNGs; readiness requires every cached asset\nPASS failed update preserves active complete release and locally saved answers\nPASS stopped origin: old shell, bundle, manifest, every icon and saved answer survive with fresh nonce\n",
+  "stdout": "PASS fixed manifest fields, original PNG dimensions, build hashes, local/Pages MIME and foreign paths\nPASS tampered initial install rejected without release cache: /shell-template\nPASS tampered initial install rejected without release cache: /app.js\nPASS tampered initial install rejected without release cache: /manifest.webmanifest\nPASS tampered initial install rejected without release cache: /icons/icon-192.png\nPASS tampered initial install rejected without release cache: /icons/icon-512.png\nPASS tampered initial install rejected without release cache: /icons/apple-touch-icon.png\nPASS browser CSP permits manifest and all PNGs; readiness requires every cached asset\nPASS failed update preserves active complete release and locally saved answers\nPASS missing cache recovers after retry without losing saved answers\nPASS stopped origin: old shell, bundle, manifest, every icon and saved answer survive with fresh nonce\nPASS offline missing shell offers retry without deleting other entries\n",
   "stderr": ""
 }

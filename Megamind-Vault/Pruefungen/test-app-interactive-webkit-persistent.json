@@ -1,10 +1,10 @@
 {
   "script": "test:app:interactive:webkit:persistent",
   "command": "node apps/worksheet/test/interactive.mjs --webkit --persistent",
-  "start": "2026-12-14T17:23:31.078Z",
-  "end": "2026-12-14T17:24:44.029Z",
+  "start": "2026-12-17T07:24:22.585Z",
+  "end": "2026-12-17T07:25:22.904Z",
   "node": "v24.23.0",
   "exitCode": 0,
-  "stdout": "PASS generic import, CSS/root attributes, isolated parent/network, localStorage, copy and backup\nPASS plain duplicate/dynamic controls and recoverable state limit\nPASS interactive semantic PDF content\nPASS creator and interactive Prozentlabor\nPASS Kreis-Werkstatt 10 stations, answer checking, completion restoration, forms laboratory and PDF\nPASS offline reopening with the server stopped webkit 26.5\n",
+  "stdout": "PASS generic import, CSS/root attributes, isolated parent/network, localStorage, copy and backup\nPASS plain duplicate/dynamic controls and recoverable state limit\nPASS interactive semantic PDF content\nPASS creator and interactive Prozentlabor\nPASS offline reopening with the server stopped webkit 26.5\n",
   "stderr": ""
 }

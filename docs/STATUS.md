@@ -1,6 +1,15 @@
-Stand: 14. Dezember 2026 (Europe/Berlin)
+Stand: 17. Dezember 2026 (Europe/Berlin)
 
 # Entwicklungsstand
+
+## V.0.1.12 – Fehlende App-Dateien beim Start reparieren
+
+[Auftrag 69d20aa04b29444eb78b165190dbbb93](../Megamind-Vault/Aufgaben/69d20aa04b29444eb78b165190dbbb93.md) · [Prüfbefehle](../Megamind-Vault/checks.json) · [Prüfprotokolle](../Megamind-Vault/Pruefungen/)
+
+- Implementierung `1c34626`, lokaler Build `20261217.072213.299`. Fehlen Startvorlage oder JavaScript, lädt der aktive Service Worker sie mit Prüfung von Dateityp und SHA-256 für seinen Build nach. Bei einem Fehler erscheint eine statische Seite mit „Erneut versuchen“. Manifest und Symbole werden im Hintergrund ergänzt. Kein Zugriff der Reparatur auf die Heftdatenbank.
+- Alle 18 Projektprüfungen bestanden. [PWA-Regressionen](../apps/worksheet/test/pwa.mjs) mit `node apps/worksheet/test/pwa.mjs` und zusätzlich `--webkit` bestanden. Leerer App-Cache, abgelehnte manipulierte Startdateien, erneuter Versuch mit verzögertem Symbol, gespeicherte Antwort nach Offline-Neustart und fehlende Startvorlage bei gestopptem Server. Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0.
+- Separater statischer Review durch sol_review. Statusabfrage wartet nach Review auf nachgeladene Symbole. Bei parallelen Starts kann sich die Statusanzeige auf die jüngste Hintergrundprüfung beziehen. Geprüfte Bytes werden einmal eingelesen und mit den vorgesehenen Headern ausgeliefert.
+- Grenzen bleiben bestehen. Der neue Worker muss zunächst installiert werden. Liefert der Server bereits einen anderen Build, ist für geänderte Dateien ein Worker-Update erforderlich. Gelöschte Heftdaten lassen sich so nicht wiederherstellen. Kein physischer iPad-Test, keine unabhängige menschliche Sicherheitsabnahme und keine Veröffentlichung.
 
 ## V.0.1.11 - Betatest, Impressum und Datenschutz
 

@@ -173,7 +173,7 @@ function showVersion(version: string, manual: boolean) {
 function cacheStatus(worker: ServiceWorker): Promise<{ ready: boolean; version: string }> {
   return new Promise((resolve, reject) => {
     const channel = new MessageChannel();
-    const timer = setTimeout(() => { channel.port1.close(); reject(Error('Offline-Cache nicht bestätigt.')); }, 3000);
+    const timer = setTimeout(() => { channel.port1.close(); reject(Error('Offline-Cache nicht bestätigt.')); }, 13000);
     channel.port1.onmessage = event => {
       clearTimeout(timer); channel.port1.close(); resolve(event.data);
     };

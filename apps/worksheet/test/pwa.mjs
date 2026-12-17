@@ -24,9 +24,10 @@ async function release() {
   const metadata = JSON.parse(await readFile('apps/worksheet/dist/release-assets.json', 'utf8'));
   return { files, metadata };
 }
-let current = await release(), tamper;
+let current = await release(), tamper, slowIcon = false;
 const host = createServer(async (req, res) => {
   const response = await pages.fetch(new Request(new URL(req.url, origin), { method: req.method }), { ASSETS: { fetch: async url => {
+    if (slowIcon && url.pathname === '/icons/icon-512.png') await new Promise(resolve => setTimeout(resolve, 750));
     const bytes = current.files.get(url.pathname);
     return new Response(bytes && tamper === url.pathname ? Buffer.concat([bytes, Buffer.from('tampered')]) : bytes, { status: bytes ? 200 : 404 });
   } } });
@@ -132,6 +133,7 @@ try {
     }
     assert.equal((await status(page)).ready, true);
   });
+  const original = current;
   await stage('failed update preserves active complete release and locally saved answers', async () => {
     await page.getByLabel('HTML-Arbeitsblatt auswählen').setInputFiles('tests/fixtures/demo-strict-fields.html');
     await page.locator('.status-line').filter({ hasText: 'Revision 0' }).waitFor();
@@ -145,9 +147,34 @@ try {
     assert.equal(await page.frameLocator('iframe').locator('#text').inputValue(), 'Antwort vor fehlgeschlagenem PWA-Update');
     assert.deepEqual(await page.evaluate(() => caches.keys()), ['worksheet-shell-' + oldVersion]);
   });
+  await stage('missing cache recovers after retry without losing saved answers', async () => {
+    current = original; tamper = undefined;
+    page.on('dialog', dialog => dialog.accept());
+    slowIcon = true;
+    await page.evaluate(version => caches.delete('worksheet-shell-' + version), oldVersion);
+    tamper = '/shell-template.txt';
+    const failed = await page.goto(origin);
+    assert.equal(failed.status(), 503);
+    assert.equal(await page.locator('script').count(), 0);
+    assert.equal(await page.evaluate(async () => !!await caches.match('/shell-template')), false);
+    tamper = undefined;
+    await page.getByRole('link', {name:'Erneut versuchen'}).click();
+    await page.locator('.storage-card[data-ready="true"]').waitFor();
+    assert.deepEqual(await status(page), { ready: true, version: oldVersion });
+    slowIcon = false;
+    await page.evaluate(async version => (await caches.open('worksheet-shell-' + version)).delete('/app.js'), oldVersion);
+    tamper = '/app.js';
+    assert.equal((await page.goto(origin + '/index.html')).status(), 503);
+    tamper = undefined;
+    await page.getByRole('link', {name:'Erneut versuchen'}).click();
+    await page.locator('.storage-card[data-ready="true"]').waitFor();
+    await page.getByRole('button', { name: 'Lose Seiten', exact: true }).click();
+    await page.getByRole('button', { name: 'Öffnen', exact: true }).click();
+    await page.locator('.status-line').filter({ hasText: 'Zuletzt lokal bestätigt:' }).waitFor();
+    assert.equal(await page.frameLocator('iframe').locator('#text').inputValue(), 'Antwort vor fehlgeschlagenem PWA-Update');
+  });
   await stage('stopped origin: old shell, bundle, manifest, every icon and saved answer survive with fresh nonce', async () => {
     host.closeAllConnections(); await new Promise(resolve => host.close(resolve)); await assert.rejects(fetch(origin));
-    page.on('dialog', dialog => dialog.accept());
     const response = await page.goto(origin); assert(response.fromServiceWorker());
     await page.locator('.storage-card[data-ready="true"]').waitFor(); assert.equal((await status(page)).version, oldVersion);
     await page.getByRole('link', {name:'Datenschutz', exact:true}).click();
@@ -167,6 +194,12 @@ try {
     await page.locator('.status-line').filter({ hasText: 'Zuletzt lokal bestätigt:' }).waitFor();
     assert.equal(await page.frameLocator('iframe').locator('#text').inputValue(), 'Antwort vor fehlgeschlagenem PWA-Update');
     assert.deepEqual(await page.evaluate(() => window.pwaViolations), []);
+  });
+  await stage('offline missing shell offers retry without deleting other entries', async () => {
+    await page.evaluate(async version => (await caches.open('worksheet-shell-' + version)).delete('/shell-template'), oldVersion);
+    assert.equal((await page.goto(origin)).status(), 503);
+    await page.getByRole('link', {name:'Erneut versuchen'}).waitFor();
+    assert.equal(await page.evaluate(async () => !!await caches.match('/app.js')), true);
   });
 } catch (error) { evidence.error = String(error); throw error; }
 finally {
