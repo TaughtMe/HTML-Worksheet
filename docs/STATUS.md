@@ -1,6 +1,17 @@
-Stand: 17. Dezember 2026 (Europe/Berlin)
+Stand: 19. Dezember 2026 (Europe/Berlin)
 
 # Entwicklungsstand
+
+## V.0.1.12 ist veröffentlicht
+
+Die [Produktionsseite](https://html-arbeitsblatt-app.pages.dev/) liefert V.0.1.12 aus. Der [Release auf main](https://github.com/TaughtMe/HTML-Worksheet/commit/810b1d7c31ef684164aeac52848daa15238fc6b9) vom 17. Dezember stimmt inhaltlich mit dem lokalen Stand `6596532` überein.
+
+- **Live-Prüfung am 19. Dezember** – Startseite und Service Worker meldeten Build `20261217.122603.120`. Mit PowerShell und `Invoke-WebRequest` wurden Startvorlage, JavaScript, Manifest und drei Symbole abgerufen. Alle sechs Antworten hatten HTTP-Status 200 und die im Service Worker hinterlegte SHA-256-Prüfsumme.
+- **Lokale Nachprüfung am 19. Dezember** – Alle 18 Befehle aus [checks.json](../Megamind-Vault/checks.json) bestanden mit dem unten genannten Windows-Testsystem. Für Chromium wurde nach einem Fehlstart mit dem Linux-Standardpfad die Variable `CHROMIUM_PATH` auf die Windows-Installation gesetzt.
+- **Gerätenutzung** – Der Nutzer bestätigt den Betrieb auf iPad, Android und Windows. Die Rückmeldung bezieht sich auf die allgemeine Nutzung. Einzelne Fehlerfälle der Startreparatur wurden automatisiert in Chromium und WebKit geprüft.
+- **Megamind** dient der Entwicklungsplanung und Prüfung. Die veröffentlichte App benötigt es weder beim Start noch im laufenden Betrieb.
+
+[Auftrag zur Veröffentlichungsprüfung](../Megamind-Vault/Aufgaben/4f9f6eb37b6b4bb4a85d31a5e0e54fe0.md) · [Prüfprotokolle](../Megamind-Vault/Pruefungen/)
 
 ## V.0.1.12 – Fehlende App-Dateien beim Start reparieren
 
@@ -9,7 +20,7 @@ Stand: 17. Dezember 2026 (Europe/Berlin)
 - Implementierung `1c34626`, lokaler Build `20261217.072213.299`. Fehlen Startvorlage oder JavaScript, lädt der aktive Service Worker sie mit Prüfung von Dateityp und SHA-256 für seinen Build nach. Bei einem Fehler erscheint eine statische Seite mit „Erneut versuchen“. Manifest und Symbole werden im Hintergrund ergänzt. Kein Zugriff der Reparatur auf die Heftdatenbank.
 - Alle 18 Projektprüfungen bestanden. [PWA-Regressionen](../apps/worksheet/test/pwa.mjs) mit `node apps/worksheet/test/pwa.mjs` und zusätzlich `--webkit` bestanden. Leerer App-Cache, abgelehnte manipulierte Startdateien, erneuter Versuch mit verzögertem Symbol, gespeicherte Antwort nach Offline-Neustart und fehlende Startvorlage bei gestopptem Server. Windows, Node 24.23.0, Playwright 1.62.1, Chromium 151.0.7922.34, WebKit 26.5, Poppler 26.09.0.
 - Separater statischer Review durch sol_review. Statusabfrage wartet nach Review auf nachgeladene Symbole. Bei parallelen Starts kann sich die Statusanzeige auf die jüngste Hintergrundprüfung beziehen. Geprüfte Bytes werden einmal eingelesen und mit den vorgesehenen Headern ausgeliefert.
-- Grenzen bleiben bestehen. Der neue Worker muss zunächst installiert werden. Liefert der Server bereits einen anderen Build, ist für geänderte Dateien ein Worker-Update erforderlich. Gelöschte Heftdaten lassen sich so nicht wiederherstellen. Kein physischer iPad-Test, keine unabhängige menschliche Sicherheitsabnahme und keine Veröffentlichung.
+- Der neue Worker muss zunächst installiert werden. Liefert der Server bereits einen anderen Build, ist für geänderte Dateien ein Worker-Update erforderlich. Gelöschte Heftdaten lassen sich so nicht wiederherstellen. Die unabhängige menschliche Sicherheitsabnahme und die Freigabe für echte Schülerdaten stehen aus.
 
 ## V.0.1.11 - Betatest, Impressum und Datenschutz
 

@@ -1,8 +1,8 @@
 {
   "script": "test:app:offline-state",
   "command": "node apps/worksheet/test/offline-state.mjs",
-  "start": "2026-12-17T07:22:59.989Z",
-  "end": "2026-12-17T07:23:03.415Z",
+  "start": "2026-12-19T09:58:09.542Z",
+  "end": "2026-12-19T09:58:12.850Z",
   "node": "v24.23.0",
   "exitCode": 0,
   "stdout": "PASS offline state restart/restore/continued commit (no PDF claim)\n",
