@@ -1,5 +1,27 @@
 # HTML-Worksheet
 
+## Vor dem Einsatz in LearningView
+
+> **Für Lehrkräfte** · Kläre vor dem Einsatz mit echten Schülerdaten, welche Variante deine Schule erlaubt. Nutze bis dahin nur erfundene Testkonten. Die Bestätigung im Werkzeug ersetzt keine schulische Freigabe.
+
+[Offizielle Einbindungslinks und HTML-Downloads](https://taughtme.github.io/HTML-Worksheet/)
+
+| Variante | Wer aktualisiert das Werkzeug? | Was bedeutet das für den Datenschutz? |
+| --- | --- | --- |
+| LearningView per URL | Die veröffentlichte Version wird automatisch geladen. | GitHub Pages liefert den Code und protokolliert die IP-Adresse. Wer den Code veröffentlichen darf, kann in späteren Versionen ändern, wie freigegebene Daten verarbeitet werden. |
+| HTML-Upload in LearningView | Die Lehrkraft ersetzt die Datei im bestehenden Plugin. | Die hochgeladene Version läuft ohne Abruf bei GitHub Pages. Prüfe die Herkunft vor jedem Upload. |
+| [Eigenständige PWA](https://html-arbeitsblatt-app.pages.dev/) | Die App hat einen eigenen Updateweg. | Hefte bleiben im Browserprofil des Geräts. Es gibt keine Verbindung zu den LearningView-Kursdaten. |
+
+**Welche Daten sind zugänglich?** Beide Plugins speichern Kursstruktur, Antworten und Rückmeldungen in LearningView. Die Anwendung verarbeitet sie im Browser im Klartext. Lernende erhalten gemeinsame Kursinhalte und ihre eigenen Daten. Lehrkräfte erhalten nach Freigabe Namen und Konto-IDs der Kursliste. Beim Öffnen von „Arbeitsstand“ lädt das Werkzeug die gespeicherten Datensätze der Kurskonten für dieses Plugin. Darin können Antworten aus mehreren Heften enthalten sein. Der aktuelle Code sendet diese Antworten nicht an GitHub.
+
+**Bestätigung beim Öffnen.** Vor dem Abruf der Kursdaten prüft das Plugin die Rolle. Lehrkräfte müssen den Hinweis aktiv bestätigen. Bei Abbruch werden weder Kursliste noch Arbeitsstände angefordert. Die Bestätigung gilt nur für die geöffnete Sitzung und wird nicht gespeichert. Ältere HTML-Kopien erhalten den Dialog erst nach einem manuellen Update.
+
+**Wer kann den Code ändern?** Andere können den öffentlichen Code kopieren und veränderte Versionen anbieten. Für Änderungen an der offiziellen Veröffentlichung sind entsprechende Schreibrechte nötig. Das öffentliche Repository gibt keinen Zugriff auf die Kursdaten. Verwende nur Links unter `https://taughtme.github.io/HTML-Worksheet/`. Der Wechsel zu einer neuen Installation überträgt vorhandene Daten nicht automatisch.
+
+[LearningView-Datenzugriff](https://learningview.org/tools-api.php) · [GitHub Pages und IP-Adressen](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) · [Repository-Rechte](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository)
+
+## Eigenständige App
+
 Lokale Arbeitsblatt-App mit Arbeitsheften, gespeicherten Bearbeitungen, Sicherungsdateien und PDF-Berichten. Antworten liegen im Browserprofil des jeweiligen Geräts; es gibt keine Konten und keine Synchronisation.
 
 **Zielgerät: iPad mit Safari. Die technische Umsetzung ist noch keine Freigabe für echte Schülerdaten.** Ein automatisierter WebKit-Test ersetzt keinen Test auf dem iPad. Den aktuellen Prüfumfang und offene Grenzen beschreibt [STATUS.md](docs/STATUS.md).
