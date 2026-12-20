@@ -14,7 +14,11 @@
 
 **Welche Daten sind zugänglich?** Beide Plugins speichern Kursstruktur, Antworten und Rückmeldungen in LearningView. Die Anwendung verarbeitet sie im Browser im Klartext. Lernende erhalten gemeinsame Kursinhalte und ihre eigenen Daten. Lehrkräfte erhalten nach Freigabe Namen und Konto-IDs der Kursliste. Beim Öffnen von „Arbeitsstand“ lädt das Werkzeug die gespeicherten Datensätze der Kurskonten für dieses Plugin. Darin können Antworten aus mehreren Heften enthalten sein. Der aktuelle Code sendet diese Antworten nicht an GitHub.
 
-**Bestätigung beim Öffnen.** Vor dem Abruf der Kursdaten prüft das Plugin die Rolle. Lehrkräfte müssen den Hinweis aktiv bestätigen. Bei Abbruch werden weder Kursliste noch Arbeitsstände angefordert. Die Bestätigung gilt nur für die geöffnete Sitzung und wird nicht gespeichert. Ältere HTML-Kopien erhalten den Dialog erst nach einem manuellen Update.
+**Bestätigung pro Lehrkraft, Kurs und Plugin.** LearningView prüft bei jedem Öffnen die Berechtigung und übermittelt nach eigener Freigabe die Lehrkraftkennung zusammen mit der Kursliste. Erst damit kann das Plugin die gespeicherte Bestätigung prüfen. Bei Abbruch sind Kennung und Kursliste bereits eingegangen. Hefte und Arbeitsstände werden dann nicht geladen.
+
+- **Bestätigung merken** speichert einen aus der Kennung abgeleiteten Prüfwert und die bestätigte Version im gemeinsamen Lehrkraftbereich von LearningView. Das gilt auch auf einem anderen Gerät. Berechtigte Lehrkräfte können diesen Bereich technisch lesen und ändern. Der Eintrag ist eine Erinnerung und kein Nachweis einer Einwilligung.
+- Beim **URL-Plugin** erscheint der Hinweis nach jedem Update der Anwendung erneut. Beim **HTML-Upload** erscheint er erneut, wenn sich die Datenschutzhinweise ändern. Ältere Dateien musst du zuerst im bestehenden Plugin ersetzen.
+- **Nur diesmal** gilt bis zum Schließen. Fehlt die Lehrkraftkennung, kann das Plugin die Bestätigung nicht dauerhaft zuordnen. Über **? → Datenschutz und Bestätigung → Bestätigung zurücksetzen** kannst du deine gespeicherte Bestätigung für diesen Kurs entfernen.
 
 **Wer kann den Code ändern?** Andere können den öffentlichen Code kopieren und veränderte Versionen anbieten. Für Änderungen an der offiziellen Veröffentlichung sind entsprechende Schreibrechte nötig. Das öffentliche Repository gibt keinen Zugriff auf die Kursdaten. Verwende nur Links unter `https://taughtme.github.io/HTML-Worksheet/`. Der Wechsel zu einer neuen Installation überträgt vorhandene Daten nicht automatisch.
 
