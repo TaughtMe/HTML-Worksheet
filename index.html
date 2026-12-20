@@ -2,7 +2,7 @@
 <html lang="de">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arbeitshefte für LearningView · HTML-Download</title>
+<title>Arbeitshefte für LearningView · Einbindung und Download</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#163e38;background:#f6f7f1;font:16px/1.55 system-ui,sans-serif}
@@ -25,28 +25,66 @@ ol{padding-left:22px;color:#39574f}
 li{margin:8px 0;padding-left:4px}
 footer{border-top:1px solid #ccd8d1;margin-top:30px;padding:18px 0;justify-content:space-between;flex-wrap:wrap;font-size:15px}
 @media(max-width:600px){article{padding:18px}a[download]{width:100%}header{margin-bottom:24px}}
+article{gap:14px}
+.linkrow{display:flex;align-items:center;gap:12px;width:100%;padding-top:12px;border-top:1px solid #e1e7e1}
+.linkrow a{flex:1;min-width:0;font:14px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+button{background:#fff;font:600 15px system-ui;color:#125449;border:1px solid #86b0a7;border-radius:10px;padding:12px 16px;cursor:pointer}
+button:hover{background:#e5f1eb}
+:focus-visible{outline:3px solid #b46518;outline-offset:3px}
+output:not(:empty){width:100%;color:#125449;font-weight:600}
+aside{background:#e8f1eb;border-radius:16px;padding:20px;margin-top:24px}
+aside p:last-child{margin-bottom:0}
+small{display:block;margin-top:14px}
+@media(max-width:600px){.linkrow{flex-direction:column;align-items:stretch}.linkrow a{font-size:13px}}
 </style>
 <main>
 <header><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9h4m-4 4h4m6-4h4m-4 4h4"/></svg>Arbeitshefte für LearningView</header>
-<h1>HTML-Datei herunterladen</h1>
-<p>Eine Datei für den direkten Upload in deinen Kurs. Nach dem Hochladen läuft das Werkzeug ohne Verbindung zu GitHub Pages.</p>
+<h1>Arbeitshefte einrichten</h1>
+<p>Öffne in LearningView die Kurseinstellungen und wähle <strong>Kurs-Plugins → Hinzufügen</strong>. Kopiere den Link für ein externes Werkzeug oder lade die HTML-Datei hoch.</p>
 <section aria-label="Downloads">
 <article>
 <div><h2>Stabile Version</h2><p>Der zuletzt freigegebene Stand.</p></div>
 <a href="stable/upload.html" download="Arbeitshefte.html" aria-label="Stabile Version als HTML herunterladen"><span aria-hidden="true">↓</span> HTML herunterladen</a>
+<div class="linkrow"><a href="https://taughtme.github.io/HTML-Worksheet/stable/manifest.json">https://taughtme.github.io/HTML-Worksheet/stable/manifest.json</a>
+<button type="button" aria-label="Link für stabile Version kopieren">Link kopieren</button></div>
+<output aria-live="polite"></output>
 </article>
 <article>
 <div><h2>Testversion</h2><p>Neue Funktionen vorab ausprobieren.</p></div>
 <a href="test/upload.html" download="Arbeitshefte-Test.html" aria-label="Testversion als HTML herunterladen"><span aria-hidden="true">↓</span> HTML herunterladen</a>
+<div class="linkrow"><a href="https://taughtme.github.io/HTML-Worksheet/test/manifest.json">https://taughtme.github.io/HTML-Worksheet/test/manifest.json</a>
+<button type="button" aria-label="Link für Testversion kopieren">Link kopieren</button></div>
+<output aria-live="polite"></output>
 </article>
 </section>
-<h2>In LearningView einrichten</h2>
-<ol>
-<li>Öffne im Kurs die Einstellungen und wähle <strong>Kurs-Plugins</strong>.</li>
-<li>Wähle für eine neue Installation „Hinzufügen“ und lade die HTML-Datei hoch. Für ein Update ersetze die Datei im <strong>bestehenden Plugin</strong>, damit dessen Daten erhalten bleiben.</li>
-<li>Öffne das Werkzeug erneut und prüfe die Freigabe mit einem Testkonto.</li>
-</ol>
-<p>Diese Downloads werden bei jeder Veröffentlichung aktualisiert. Bereits hochgeladene Dateien ersetzt du selbst. Ein Wechsel vom URL-Plugin zum Upload übernimmt keine vorhandenen Arbeitsstände.</p>
+<h2>Welche Variante passt zu meinem Kurs?</h2>
+<p><strong>Link mit automatischen Updates.</strong> LearningView lädt das Werkzeug von GitHub Pages. Wer die offizielle Version aktualisieren darf, kann damit auch die künftige Verarbeitung der freigegebenen Daten ändern. GitHub protokolliert beim Aufruf die IP-Adresse.</p>
+<p><strong>HTML-Datei mit manuellen Updates.</strong> Nach dem Upload läuft diese Version ohne Abruf bei GitHub Pages. Du entscheidest, wann du die Datei im bestehenden Plugin ersetzt. Ein Wechsel zwischen Link und Upload übernimmt keine Arbeitsstände.</p>
+<aside><h2>Datenschutz vor dem Einsatz prüfen</h2>
+<p>Beide Varianten speichern Antworten und Rückmeldungen in LearningView. Das Werkzeug verarbeitet sie im Browser. Lernende sehen ihre eigenen Daten. Lehrkräfte können die Kursliste und beim Öffnen des Arbeitsstands die gespeicherten Antworten des ganzen Kurses für dieses Plugin abrufen.</p>
+<p>Beim Öffnen bestätigst du als Lehrkraft den Hinweis, bevor das Plugin Kursdaten anfordert. Diese Bestätigung ersetzt keine schulische Freigabe.</p>
+<p>Der Code ist öffentlich. Andere können veränderte Kopien anbieten. Zum Ändern der offiziellen Version brauchen sie Schreibrechte. Prüfe deshalb die Adresse <strong>taughtme.github.io/HTML-Worksheet/</strong> und verwende nur eine von deiner Schule erlaubte Variante.</p>
+<small><a href="https://github.com/TaughtMe/HTML-Worksheet#readme">README für Lehrkräfte</a> · <a href="https://learningview.org/tools-api.php">LearningView-Schnittstelle</a> · <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages">GitHub Pages</a></small></aside>
 <footer><span>Ohne LearningView arbeiten?</span><a href="https://html-arbeitsblatt-app.pages.dev/" rel="noreferrer">Eigenständige App öffnen ↗</a></footer>
 </main>
+<script>
+for(const button of document.querySelectorAll('.linkrow button')){
+  const link=button.previousElementSibling;
+  const output=button.parentElement.nextElementSibling;
+  button.addEventListener('click',async()=>{
+    for(const result of document.querySelectorAll('output'))result.textContent='';
+    try{
+      await navigator.clipboard.writeText(link.href);
+      output.textContent='Link kopiert. In LearningView als URL einfügen.';
+    }catch{
+      const range=document.createRange();
+      range.selectNodeContents(link);
+      const selection=window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      output.textContent='Bitte den markierten Link manuell kopieren.';
+    }
+  });
+}
+</script>
 </html>
