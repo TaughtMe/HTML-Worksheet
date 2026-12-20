@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbeitshefte für LearningView · HTML-Download</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#163e38;background:#f6f7f1;font:16px/1.55 system-ui,sans-serif}
+main{width:min(720px,92%);margin:clamp(28px,7vh,86px) auto}
+header,article,footer{display:flex;align-items:center;gap:18px}
+header{margin-bottom:36px;font-weight:700;color:#116558}
+header svg{background:#116558;color:white;border-radius:12px;padding:8px}
+h1{font:600 clamp(34px,6vw,50px)/1.1 Georgia,serif;letter-spacing:-.03em;margin:0}
+p{margin:10px 0;color:#475f59}
+section{margin:28px 0;background:white;border:1px solid #d6dfd9;border-radius:18px;overflow:hidden}
+article{justify-content:space-between;padding:24px;flex-wrap:wrap}
+article+article{border-top:1px solid #e1e7e1}
+h2{font-size:19px;margin:0}
+article p{margin:3px 0 0;font-size:15px}
+a{color:#116558;text-underline-offset:3px}
+a[download]{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 17px;border-radius:10px;background:#12675b;color:white;font-weight:650;text-decoration:none}
+article+article a[download]{background:#e5f1eb;color:#125449}
+a:hover{text-decoration:underline}
+ol{padding-left:22px;color:#39574f}
+li{margin:8px 0;padding-left:4px}
+footer{border-top:1px solid #ccd8d1;margin-top:30px;padding:18px 0;justify-content:space-between;flex-wrap:wrap;font-size:15px}
+@media(max-width:600px){article{padding:18px}a[download]{width:100%}header{margin-bottom:24px}}
+</style>
+<main>
+<header><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9h4m-4 4h4m6-4h4m-4 4h4"/></svg>Arbeitshefte für LearningView</header>
+<h1>HTML-Datei herunterladen</h1>
+<p>Eine Datei für den direkten Upload in deinen Kurs. Nach dem Hochladen läuft das Werkzeug ohne Verbindung zu GitHub Pages.</p>
+<section aria-label="Downloads">
+<article>
+<div><h2>Stabile Version</h2><p>Der zuletzt freigegebene Stand.</p></div>
+<a href="stable/upload.html" download="Arbeitshefte.html" aria-label="Stabile Version als HTML herunterladen"><span aria-hidden="true">↓</span> HTML herunterladen</a>
+</article>
+<article>
+<div><h2>Testversion</h2><p>Neue Funktionen vorab ausprobieren.</p></div>
+<a href="test/upload.html" download="Arbeitshefte-Test.html" aria-label="Testversion als HTML herunterladen"><span aria-hidden="true">↓</span> HTML herunterladen</a>
+</article>
+</section>
+<h2>In LearningView einrichten</h2>
+<ol>
+<li>Öffne im Kurs die Einstellungen und wähle <strong>Kurs-Plugins</strong>.</li>
+<li>Wähle für eine neue Installation „Hinzufügen“ und lade die HTML-Datei hoch. Für ein Update ersetze die Datei im <strong>bestehenden Plugin</strong>, damit dessen Daten erhalten bleiben.</li>
+<li>Öffne das Werkzeug erneut und prüfe die Freigabe mit einem Testkonto.</li>
+</ol>
+<p>Diese Downloads werden bei jeder Veröffentlichung aktualisiert. Bereits hochgeladene Dateien ersetzt du selbst. Ein Wechsel vom URL-Plugin zum Upload übernimmt keine vorhandenen Arbeitsstände.</p>
+<footer><span>Ohne LearningView arbeiten?</span><a href="https://html-arbeitsblatt-app.pages.dev/" rel="noreferrer">Eigenständige App öffnen ↗</a></footer>
+</main>
+</html>
