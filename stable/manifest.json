@@ -1,0 +1,9 @@
+{
+  "schema": "learningview-class-plugin",
+  "version": 1,
+  "type": "classtool",
+  "name": "Arbeitshefte",
+  "icon": "fa-book",
+  "description": "Interaktive Arbeitshefte mit persönlichem Lernstand und Rückmeldungen in LearningView.",
+  "iframeUrl": "./arbeitshefte.html"
+}
