@@ -38,11 +38,24 @@ small{display:block;margin-top:14px}
 @media(max-width:600px){.linkrow{flex-direction:column;align-items:stretch}.linkrow a{font-size:13px}}
 h2 small{display:inline-block;vertical-align:middle;margin:0 0 2px 6px;color:#24564e;background:#e4f2ee;border-radius:20px;padding:3px 9px;font-size:13px}
 h2 small:empty{display:none}
+nav{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px;margin-top:18px}
+.guide{padding:clamp(16px,4vw,28px)}
+.guide h2{font:600 26px/1.2 Georgia,serif}
+.guide h3{margin:20px 0 4px;font-size:17px}
+.guide ol{margin-bottom:0}
+.guide a[download]{margin-top:8px}
+.guide a[download]:hover{background:#0b5046}
+.demo{background:#e8f1eb;border-color:#cdded5}
+.demo small{font-size:14px}
+details{padding:13px 0;border-bottom:1px solid #d6dfd9}
+summary{cursor:pointer;font-weight:650}
+:target{scroll-margin:20px}
 </style>
 <main>
 <header><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9h4m-4 4h4m6-4h4m-4 4h4"/></svg>Arbeitshefte für LearningView</header>
 <h1>Arbeitshefte einrichten</h1>
 <p>Öffne in LearningView die Kurseinstellungen und wähle <strong>Kurs-Plugins → Hinzufügen</strong>. Kopiere den Link für ein externes Werkzeug oder lade die HTML-Datei hoch.</p>
+<nav aria-label="Anleitung"><a href="#beispiel">Beispielheft</a><a href="#start">Erste Schritte</a><a href="#korrektur">Korrigieren</a><a href="#hilfe">Häufige Fragen</a></nav>
 <section aria-label="Downloads">
 <article>
 <div><h2>Stabile Version <small data-channel="stable">Version 8</small></h2><p>Der zuletzt freigegebene Stand.</p></div>
@@ -52,7 +65,7 @@ h2 small:empty{display:none}
 <output aria-live="polite"></output>
 </article>
 <article>
-<div><h2>Testversion <small data-channel="test">Version 8</small></h2><p>Neue Funktionen vorab ausprobieren.</p></div>
+<div><h2>Testversion <small data-channel="test">Version 11</small></h2><p>Neue Funktionen vorab ausprobieren.</p></div>
 <a href="test/upload.html" download="Arbeitshefte-Test.html" aria-label="Testversion als HTML herunterladen"><span aria-hidden="true">↓</span> HTML herunterladen</a>
 <div class="linkrow"><a href="https://taughtme.github.io/HTML-Worksheet/test/manifest.json">https://taughtme.github.io/HTML-Worksheet/test/manifest.json</a>
 <button type="button" aria-label="Link für Testversion kopieren">Link kopieren</button></div>
@@ -60,6 +73,37 @@ h2 small:empty{display:none}
 </article>
 </section>
 <p>Die geladene Versionsnummer findest du in der Heftübersicht und unter <strong>?</strong> im Arbeitsblatt. Vergleiche sie mit der Nummer deiner Variante oben.</p>
+<section class="guide demo" id="beispiel">
+<h2>Mein Berufe-Check</h2>
+<p>Wie viel Mehl braucht die Bäckerei? Reicht das Geld für ein Fahrrad? Wie viele Pflanzen passen ins Beet? Drei kurze Rechenaufgaben mit Platz für Rechenweg, Ergebnis und Begründung.</p>
+<a href="Berufe-Check.heft" download="Berufe-Check.heft">↓ Berufe-Check.heft herunterladen</a>
+<small>Leere Vorlage · 3 Blätter · In der Heftübersicht über <strong>.heft importieren</strong> öffnen.</small>
+</section>
+<section class="guide" id="start">
+<h2>Eine Unterrichtsstunde vorbereiten</h2>
+<ol>
+<li><strong>Werkzeug einrichten.</strong> Füge oben den Link oder den HTML-Download als Kurs-Plugin hinzu. Öffne es unter „Unterrichten“ und prüfe die Freigabe. Verwende beim Ausprobieren erfundene Testkonten.</li>
+<li><strong>Material hinzufügen.</strong> Wähle in „.heft importieren“ die heruntergeladene Vorlage, prüfe Titel und Blattanzahl und bestätige. Alternativ legst du mit „+ Arbeitsheft“ ein Heft an, erstellst ein Kapitel und fügst mit „+ HTML-Blatt“ eine eigenständige HTML-Datei hinzu.</li>
+<li><strong>Klasse einladen.</strong> Schalte das Plugin im Kurs sichtbar und erlaube „eigene Daten bearbeiten“. Teste die Schüleransicht mit einem getrennten Lernkonto. Die Lehrkraftvorschau speichert keine eigenen Lösungen.</li>
+<li><strong>Weiterarbeiten.</strong> Lernende öffnen das Heft, bearbeiten ein Blatt und warten auf die Speicherbestätigung. Beim nächsten Start bringt „Weiterarbeiten“ sie zurück.</li>
+</ol>
+</section>
+<section class="guide" id="korrektur">
+<h2>Arbeitsstand prüfen und kommentieren</h2>
+<p>Öffne im Heft <strong>Arbeitsstand</strong> und wähle oben das Heft aus. Die Balken zählen Blätter mit erkennbaren Eingaben. Vorgaben können mitzählen. Die Anzeige sagt nichts über die Richtigkeit aus. Öffne sie für neue Antworten erneut.</p>
+<h3>Eine konkrete Stelle markieren</h3>
+<p>Wähle bei einem Namen <strong>Heft öffnen → Blatt öffnen</strong>. Ab Version 11 kannst du mit „Stelle markieren“ eine Stelle antippen oder einen Bereich aufziehen. Schreibe einen Kommentar, wähle einen Stempel oder kombiniere beides. Bestätige mit „Anmerkung speichern“.</p>
+<p>Nach „Neu laden“ können Lernende die Markierung antippen. „Ausblenden“ gibt verdeckte Eingabefelder frei. Unter „Anmerkungen“ bleiben alle Hinweise lesbar, auch wenn sich das Blattlayout ändert. Nur Lehrkräfte können sie ändern oder entfernen. „+ Lehrerkommentar“ gilt für das ganze Blatt.</p>
+<h3>Eigene Stempel</h3>
+<p>Wähle im Kommentarfenster ein eigenes PNG, JPEG oder WebP bis 2 MB ohne persönliche Daten. Ein einfaches Motiv mit wenigen Farben wirkt am besten. Die App speichert eine kleine Kopie mit 64 × 64 Pixeln und bis zu 15 Farben plus Transparenz. Pro Einsatz sind das rund 2,8 KB zuzüglich Text und Position. Die letzten acht Bilder stehen in dieser Sitzung zur Auswahl.</p>
+</section>
+<section class="guide" id="hilfe">
+<h2>Häufige Fragen</h2>
+<details><summary>Welche Datei gehört wohin?</summary><p>Die HTML-Datei des Plugins gehört in die Kurseinstellungen. Eine .heft-Datei öffnest du innerhalb des Plugins. Einzelne HTML-Aufgaben kommen in ein Kapitel. Ein Heft-Export enthält Vorlagen. Prüfe deshalb, ob schon in den Originaldateien Antworten stehen.</p></details>
+<details><summary>Wie viel Platz habe ich?</summary><p>Für die Kursstruktur stehen 1 MiB bereit. Pro Lernkonto gibt es getrennt 256 KiB für Antworten und 256 KiB für Rückmeldungen über alle Hefte. Pro Blatt und Person sind bis zu 32 markierte Stellen möglich. Bei knappem Platz helfen die eingebauten Stempel. Sie benötigen nur eine Nummer.</p></details>
+<details><summary>Wie sichere ich Antworten?</summary><p>Mit „Heft sichern &amp; laden“ sicherst du die Antworten eines Hefts. „Sicherung &amp; Schuljahreswechsel“ umfasst alle Hefte. Bewahre die JSON-Datei geschützt auf. Zum Wiederherstellen brauchst du die ursprünglichen Kursblätter. Sichere deren Vorlagen separat.</p></details>
+<details><summary>Warum fehlt die neue Funktion?</summary><p>Prüfe die Nummer in der Heftübersicht. Öffne das URL-Plugin erneut. Bei einem HTML-Upload ersetzt du die Datei im bestehenden Plugin. Ein zusätzliches Plugin hat einen eigenen Datenbereich.</p></details>
+</section>
 <h2>Welche Variante passt zu meinem Kurs?</h2>
 <p><strong>Link mit automatischen Updates.</strong> LearningView lädt das Werkzeug von GitHub Pages. Wer die offizielle Version aktualisieren darf, kann damit auch die künftige Verarbeitung der freigegebenen Daten ändern. GitHub protokolliert beim Aufruf die IP-Adresse.</p>
 <p><strong>HTML-Datei mit manuellen Updates.</strong> Nach dem Upload läuft diese Version ohne Abruf bei GitHub Pages. Du entscheidest, wann du die Datei im bestehenden Plugin ersetzt. Ein Wechsel zwischen Link und Upload übernimmt keine Arbeitsstände.</p>
