@@ -1,5 +1,43 @@
 # HTML-Worksheet
 
+Mit **Arbeitshefte für LearningView** kannst du interaktive HTML-Aufgaben in einem Kurs verteilen. Jede Person arbeitet in einer eigenen Kopie. Als Lehrkraft kannst du die ausgefüllten Blätter lesen und direkt an der jeweiligen Stelle Rückmeldung geben.
+
+[Einrichtung und Downloads](https://taughtme.github.io/HTML-Worksheet/) · [Berufe-Check herunterladen](https://taughtme.github.io/HTML-Worksheet/Berufe-Check.heft) · [Anleitung zur Korrektur](https://taughtme.github.io/HTML-Worksheet/#korrektur)
+
+## In fünf Schritten zum ersten Heft
+
+Für **Markierungen und Stempel** benötigst du Version 11 oder neuer. Wähle auf der Downloadseite den Kanal mit der passenden Versionsnummer. Ein neu angelegtes Plugin hat einen eigenen Datenbereich.
+
+1. **Einrichten.** Wähle in LearningView „Kurse verwalten → Einstellungen → Kurs-Plugins → Hinzufügen“. Kopiere von der [Downloadseite](https://taughtme.github.io/HTML-Worksheet/) die URL der gewünschten Version oder lade die dort angebotene HTML-Datei hoch. Prüfe vorab die Hinweise zum Datenschutz unten.
+2. **Beispiel ausprobieren.** Öffne das Werkzeug unter „Unterrichten“. Lade [Berufe-Check.heft](https://taughtme.github.io/HTML-Worksheet/Berufe-Check.heft) herunter. Öffne in der Heftübersicht „.heft importieren“, wähle die Datei und bestätige die drei leeren Blätter. Die Klasse berechnet Mehlmengen in der Bäckerei, einen Fahrradrabatt und den Pflanzenbedarf im Gartenbau.
+3. **Zugang einrichten.** Mache das Werkzeug sichtbar und erlaube „eigene Daten bearbeiten“. Nutze zum Testen ein eigenes erfundenes Lernkonto. Die Vorschau der Lehrkraft speichert keine Lösungen.
+4. **Bearbeiten.** Öffne im Lernkonto das Blatt „Bäckerei · Brot für den Markt“. Trage einen Rechenweg ein, warte auf die Speicherbestätigung und schließe das Blatt. „Weiterarbeiten“ öffnet den letzten Stand.
+5. **Rückmeldung ausprobieren.** Öffne als Lehrkraft „Arbeitsstand“, wähle das Heft und beim Testkonto „Heft öffnen → Blatt öffnen“. Markiere den Rechenweg und schreibe zum Beispiel „Wie viel Mehl brauchst du für ein Brot?“. Speichere und wähle im Lernkonto „Neu laden“.
+
+## Funktionen im Überblick
+
+| Ziel | So geht es |
+| --- | --- |
+| Eigene Aufgaben erstellen oder einfügen | „+ Arbeitsheft“ → „+ Kapitel“ → „+ HTML-Blatt“. Verwende eigenständige HTML-Dateien bis 2 MiB. „Prompt-Hilfe“ unterstützt bei der Vorbereitung. |
+| Überblick über die Klasse gewinnen | Die Balken zählen Blätter mit erkennbaren Eingaben. Auch Vorbelegungen können zählen. Für einen neuen Stand die Übersicht erneut öffnen. Es gibt keine automatische Benotung. |
+| Ein ganzes Blatt kommentieren | „+ Lehrerkommentar“ im schreibgeschützten Schülerblatt öffnen. Der Text bleibt nach einer Überarbeitung sichtbar. |
+| Einzelne Stellen kommentieren (ab Version 11) | „Stelle markieren“ wählen, antippen oder einen Bereich aufziehen. Text oder Stempel hinzufügen und „Anmerkung speichern“ wählen. Bis zu 32 Stellen je Blatt und Person. |
+| Rückmeldung lesen | Markierung antippen oder „Anmerkungen“ öffnen. „Ausblenden“ gibt verdeckte Eingabefelder frei. Nur Lehrkräfte können Rückmeldungen ändern oder entfernen. |
+| Vorlagen teilen | „.heft exportieren“ übernimmt die ursprünglichen Blattdateien. Prüfe vor der Weitergabe, ob sie bereits Antworten oder Namen enthalten. |
+| Antworten sichern | „Heft sichern & laden“ für ein Heft oder „Sicherung & Schuljahreswechsel“ für alle. Bewahre die unverschlüsselte JSON-Datei geschützt auf. Zum Wiederherstellen werden die ursprünglichen Kursblätter benötigt. |
+
+### Stempel und Speicherplatz
+
+Wähle im Fenster „Neue Anmerkung“ einen eingebauten Stempel oder ein eigenes Bild (PNG, JPEG oder WebP bis 2 MB und 16 Megapixel). Verwende einfache Motive ohne persönliche Daten. Die App speichert je Einsatz eine verkleinerte Kopie mit 64 × 64 Pixeln, 15 Farben und Transparenz. Das Bild belegt rund 2,8 KB zuzüglich Position und Kommentar. Die letzten acht eigenen Stempel sind während der Sitzung wiederverwendbar.
+
+Die Kursstruktur hat 1 MiB Platz. Je Lernkonto stehen für alle Hefte zusammen 256 KiB für Antworten und separat 256 KiB für Rückmeldungen zur Verfügung. Eingebaute Stempel benötigen nur eine Nummer. Den belegten Platz für Rückmeldungen siehst du beim Markieren.
+
+### Wenn etwas fehlt
+
+- Vergleiche die Version im Heft mit der [veröffentlichten Version](https://taughtme.github.io/HTML-Worksheet/). Bei einem HTML-Upload die Datei im bestehenden Plugin ersetzen. Ältere Versionen können die neuen Markierungen nicht lesen.
+- Die Markierung bezieht sich auf einen Bereich im Blatt. Wenn eine Aufgabe ihren Aufbau ändert, kann sich die Position verschieben oder die Markierung verschwinden. Der Text bleibt unter „Anmerkungen“ zugänglich.
+- Die Datei **.heft** gehört in die Heftübersicht. Die **HTML-Datei des Plugins** gehört in die Kurseinstellungen. Eine **JSON-Sicherung** gehört in die Wiederherstellung.
+
 ## Vor dem Einsatz in LearningView
 
 > **Für Lehrkräfte** · Kläre vor dem Einsatz mit echten Schülerdaten, welche Variante deine Schule erlaubt. Nutze bis dahin nur erfundene Testkonten. Die Bestätigung im Werkzeug ersetzt keine schulische Freigabe.
